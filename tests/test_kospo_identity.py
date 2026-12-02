@@ -111,6 +111,21 @@ class KospoIdentityTests(unittest.TestCase):
         self.assertTrue(frame["capacity_mw"].isna().all())
         pd.testing.assert_frame_equal(raw, original)
 
+    def test_legacy_module_exports_the_canonical_symbols(self):
+        from importlib import import_module
+
+        legacy = import_module("solar_forecast.collectors.identity")
+        canonical = import_module("solar_forecast.collectors.plant_identity")
+        for name in (
+            "KOSPO_IDENTITY_EVIDENCE",
+            "KOSPO_IDENTITY_RULE",
+            "KOSPO_METADATA_EVIDENCE",
+            "read_generation_partition",
+            "resolve_generation_identity",
+        ):
+            with self.subTest(name=name):
+                self.assertIs(getattr(legacy, name), getattr(canonical, name))
+
     def test_provider_label_and_reviewed_prefixless_kpx_export(self):
         generator = "(신재생) (부산) 철도태양광#2"
         frame = self.silver(generator=generator)

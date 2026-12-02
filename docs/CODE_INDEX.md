@@ -316,6 +316,12 @@ ASOS 인증키를 사용하는 HTTP 요청·페이지 검증·호출 예산 관�
 - `KomipoRenewableCollector._dates(start: date, end: date)`
 - `KomipoRenewableCollector._text(root: ET.Element, path: str)`
 
+## [collectors/identity.py](../src/solar_forecast/collectors/identity.py)
+
+collectors/plant_identity.py로 연결하는 기존 import 호환 경로
+
+공개 export 또는 설정 상수만 정의합니다.
+
 ## [collectors/plant_identity.py](../src/solar_forecast/collectors/plant_identity.py)
 
 공식 근거로 검토한 발전소·발전기 identity 교정과 충돌 거부
@@ -1761,7 +1767,7 @@ Offline ASOS boundary tests; synthetic observations never represent live coverag
 
 Synthetic regression cases for collector identity; not production row counts.
 
-`KospoIdentityTests`, `KospoIdentityTests.setUp`, `KospoIdentityTests.raw_frame`, `KospoIdentityTests.silver`, `KospoIdentityTests.write_silver`, `KospoIdentityTests.metadata`, `KospoIdentityTests.station_frame`, `KospoIdentityTests.reviewed`, `KospoIdentityTests.registry`, `KospoIdentityTests.test_new_collector_uses_generator_identity_without_changing_values`, `KospoIdentityTests.test_provider_label_and_reviewed_prefixless_kpx_export`, `KospoIdentityTests.test_other_generators_are_not_mapped_by_department`, `KospoIdentityTests.test_generator_whitespace_is_normalized_but_suffixes_are_not_guessed`, `KospoIdentityTests.test_company_and_department_are_both_required`, `KospoIdentityTests.test_repeated_resolution_is_idempotent_and_preserves_meters`, `KospoIdentityTests.test_legacy_admission_records_rule_and_preserves_file_hash`, `KospoIdentityTests.test_conflicting_id_is_rejected_by_admission`, `KospoIdentityTests.test_identity_aliases_cannot_double_count_one_meter_in_one_file`, `KospoIdentityTests.test_stale_generator_id_cannot_be_silently_reassigned`, `KospoIdentityTests.test_historical_partitions_without_unit_are_unchanged`, `KospoIdentityTests.test_read_projection_still_rejects_missing_required_columns`, `KospoIdentityTests.test_real_address_does_not_bypass_weather_gate_or_infer_capacity`, `KospoIdentityTests.test_approved_legacy_and_new_snapshots_reconcile_without_double_count`, `KospoIdentityTests.test_synthetic_admission_to_gold_build_with_explicit_weather_review`
+`KospoIdentityTests`, `KospoIdentityTests.setUp`, `KospoIdentityTests.raw_frame`, `KospoIdentityTests.silver`, `KospoIdentityTests.write_silver`, `KospoIdentityTests.metadata`, `KospoIdentityTests.station_frame`, `KospoIdentityTests.reviewed`, `KospoIdentityTests.registry`, `KospoIdentityTests.test_new_collector_uses_generator_identity_without_changing_values`, `KospoIdentityTests.test_legacy_module_exports_the_canonical_symbols`, `KospoIdentityTests.test_provider_label_and_reviewed_prefixless_kpx_export`, `KospoIdentityTests.test_other_generators_are_not_mapped_by_department`, `KospoIdentityTests.test_generator_whitespace_is_normalized_but_suffixes_are_not_guessed`, `KospoIdentityTests.test_company_and_department_are_both_required`, `KospoIdentityTests.test_repeated_resolution_is_idempotent_and_preserves_meters`, `KospoIdentityTests.test_legacy_admission_records_rule_and_preserves_file_hash`, `KospoIdentityTests.test_conflicting_id_is_rejected_by_admission`, `KospoIdentityTests.test_identity_aliases_cannot_double_count_one_meter_in_one_file`, `KospoIdentityTests.test_stale_generator_id_cannot_be_silently_reassigned`, `KospoIdentityTests.test_historical_partitions_without_unit_are_unchanged`, `KospoIdentityTests.test_read_projection_still_rejects_missing_required_columns`, `KospoIdentityTests.test_real_address_does_not_bypass_weather_gate_or_infer_capacity`, `KospoIdentityTests.test_approved_legacy_and_new_snapshots_reconcile_without_double_count`, `KospoIdentityTests.test_synthetic_admission_to_gold_build_with_explicit_weather_review`
 
 ### [tests/test_local_benchmark_runner.py](../tests/test_local_benchmark_runner.py)
 

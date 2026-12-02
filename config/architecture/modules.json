@@ -125,6 +125,10 @@
       "purpose": "중부발전 전용 DATA_GO_SERVICE_KEY 기반 발전량 OpenAPI 수집",
       "kind": "implementation"
     },
+    "collectors/identity.py": {
+      "purpose": "collectors/plant_identity.py로 연결하는 기존 import 호환 경로",
+      "kind": "compatibility_shim"
+    },
     "collectors/plant_identity.py": {
       "purpose": "공식 근거로 검토한 발전소·발전기 identity 교정과 충돌 거부",
       "kind": "implementation"
