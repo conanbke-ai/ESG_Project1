@@ -116,6 +116,23 @@ class KospoIdentityTests(unittest.TestCase):
         self.assertTrue(frame["capacity_mw"].isna().all())
         pd.testing.assert_frame_equal(raw, original)
 
+    def test_provider_label_and_reviewed_prefixless_kpx_export(self):
+        generator = "(신재생) (부산) 철도태양광#2"
+        frame = self.silver(generator=generator)
+        canonical = "kospo:부산철도 2#부산 철도태양광 #2#KPX"
+        self.assertEqual(set(frame["plant_id"]), {canonical})
+        self.assertEqual(set(frame["unit"]), {generator})
+        self.assertEqual(frame.attrs["plant_identity_resolutions"][0]["source_unit_labels"], [generator])
+        frame["plant"] = "신재생사업본부"
+        frame["plant_id"] = f"신재생사업본부#{generator}#KPX"
+        self.assertEqual(set(resolve_generation_identity(frame)["plant_id"]), {canonical})
+        frame["plant_id"] = f"신재생사업본부#{generator}#OTHER"
+        with self.assertRaisesRegex(ValueError, "conflicts"):
+            resolve_generation_identity(frame)
+        for near in ("(신재생) (부산) 철도태양광#20", "(신재생) (울산) 철도태양광#2"):
+            with self.subTest(generator=near):
+                self.assertEqual(set(self.silver(generator=near)["plant"]), {"신재생사업본부"})
+
     def test_other_generators_are_not_mapped_by_department(self):
         for generator in ("부산 철도태양광 #1", "부산 철도태양광 #4", "다른 발전소 #2"):
             with self.subTest(generator=generator):
