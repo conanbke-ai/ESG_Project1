@@ -1,6 +1,6 @@
 """Compatibility imports for the KOSPO plant identity module."""
 
-from .plant_identity import (
+from solar_forecast.collectors.plant_identity import (
     KOSPO_IDENTITY_EVIDENCE as KOSPO_IDENTITY_EVIDENCE,
     KOSPO_IDENTITY_RULE as KOSPO_IDENTITY_RULE,
     KOSPO_METADATA_EVIDENCE as KOSPO_METADATA_EVIDENCE,
