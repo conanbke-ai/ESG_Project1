@@ -151,7 +151,7 @@ class KospoIdentityTests(unittest.TestCase):
         self.assertEqual(result.accepted_paths, (path,))
         self.assertEqual(result.accepted_rows, 24)
         self.assertEqual(path.read_bytes(), original)
-        payload = json.loads(result.manifest_path.read_text())
+        payload = json.loads(result.manifest_path.read_text(encoding="utf-8"))
         entry = payload["files"][0]
         self.assertEqual(entry["source_sha256"], hashlib.sha256(original).hexdigest())
         self.assertEqual(entry["identity_resolutions"][0]["rule"], KOSPO_IDENTITY_RULE)
