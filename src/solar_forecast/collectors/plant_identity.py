@@ -32,7 +32,7 @@ def resolve_generation_identity(frame: pd.DataFrame) -> pd.DataFrame:
     matches = (
         frame["company"].eq("kospo")
         & frame["plant"].eq("신재생사업본부")
-        & generator.eq("부산철도태양광#2")
+        & generator.isin({"부산철도태양광#2", "(신재생)(부산)철도태양광#2"})
     ).fillna(False)
     if "energy_source" in frame:
         matches &= frame["energy_source"].eq("solar").fillna(False)
@@ -47,6 +47,10 @@ def resolve_generation_identity(frame: pd.DataFrame) -> pd.DataFrame:
         parts = ids.str.rsplit("#", n=1)
         expected = "kospo:신재생사업본부#" + frame.loc[matches, "unit"].astype("string")
         valid = parts.str[0].eq(expected) & parts.str[1].str.strip().ne("")
+        # The reviewed historical export omitted the company prefix for KPX.
+        valid |= ids.eq(
+            "신재생사업본부#" + frame.loc[matches, "unit"].astype("string") + "#KPX"
+        ) & generator.loc[matches].eq("(신재생)(부산)철도태양광#2")
         if not valid.fillna(False).all():
             raise ValueError("KOSPO plant_id conflicts with the reviewed source identity")
         result.loc[matches, "plant_id"] = (
@@ -62,6 +66,7 @@ def resolve_generation_identity(frame: pd.DataFrame) -> pd.DataFrame:
             "company": "kospo",
             "source_plant": "신재생사업본부",
             "source_unit": "부산 철도태양광 #2",
+            "source_unit_labels": sorted(result.loc[matches, "unit"].unique().tolist()),
             "canonical_plant": "부산철도 2",
             "rows": int(matches.sum()),
             "evidence_url": KOSPO_IDENTITY_EVIDENCE,

@@ -16,6 +16,12 @@ Gold 감사 출력의 `gold_consistency_status`는 데이터 대조 결과이고
 기존 manifest에 생성 당시 콘텐츠 해시가 없다면 감사는 현재 파일 간 일치만 검증한다.
 데이터 승인과 운영 성능 평가는 각자의 별도 실행 계약을 사용한다.
 
+## GitHub 검사 실행 범위
+
+- PR 및 main 갱신 시에는 구조·Python 구문·대시보드 JavaScript 구문만 검사한다 (Source structure).
+- 전체 모델 회귀, 보존 관측치 벤치마크 및 새 체크포인트 재학습은 별도의 Model regression (manual)에서 명시적으로 실행할 때만 수행한다. 일반 병합이나 브랜치 갱신으로는 실행하지 않는다.
+- 구조 검사 성공은 새 모델 검증 성공을 뜻하지 않는다. 보존 증거의 SHA와 실제 실행 범위를 별도로 기록한다. 어느 워크플로도 배포하지 않는다.
+
 ## 구조 검사 기준선
 
 `python tools/check_structure.py`는 위반이 하나라도 있으면 실패한다. GitHub의 구조 검사는
