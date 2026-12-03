@@ -12,6 +12,11 @@ import pytest
     [
         ("collectors.metadata", "collectors.plant_metadata", "PlantMetadataCatalog"),
         ("artifacts.manifest", "infrastructure.artifact_store", "write_json_atomic"),
+        (
+            "collectors.archive",
+            "datasets.archive_standardizer",
+            "HistoricalGenerationStandardizationService",
+        ),
     ],
 )
 @pytest.mark.parametrize("new_first", [False, True])
@@ -42,3 +47,29 @@ def test_unchanged_archive_entry_point_uses_moved_code(tmp_path):
     archive.write_json_atomic(path, {"status": "ok"})
     assert '"status": "ok"' in path.read_text(encoding="utf-8")
     assert archive.sha256_file(path) == storage.sha256_file(path)
+
+
+@pytest.mark.parametrize(
+    "first_import",
+    [
+        "from solar_forecast.collectors import HistoricalGenerationStandardizationService",
+        "from solar_forecast.collectors import *",
+        "from solar_forecast.datasets.archive_standardizer import HistoricalGenerationStandardizationService",
+    ],
+)
+def test_collectors_archive_package_exports(first_import):
+    source = """
+import sys
+
+namespace = {}
+exec(sys.argv[1], namespace)
+from solar_forecast.datasets.archive_standardizer import HistoricalGenerationStandardizationService
+from solar_forecast import collectors
+
+assert namespace["HistoricalGenerationStandardizationService"] is HistoricalGenerationStandardizationService
+assert collectors.HistoricalGenerationStandardizationService is HistoricalGenerationStandardizationService
+assert not hasattr(collectors, "_missing_test_export")
+from solar_forecast.preparation import HistoricalGenerationStandardizationService as preparation_service
+assert preparation_service is HistoricalGenerationStandardizationService
+"""
+    subprocess.run([sys.executable, "-B", "-c", source, first_import], check=True)

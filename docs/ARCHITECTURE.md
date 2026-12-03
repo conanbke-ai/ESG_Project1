@@ -238,4 +238,5 @@ Test 구간 발전량 예측, 모델 성능 비교·이상 분석을 서로 다�
 - Plant metadata implementation: `solar_forecast.collectors.plant_metadata`.
 - Artifact manifest storage implementation: `solar_forecast.infrastructure.artifact_store`.
 - Existing imports through `collectors.metadata` and `artifacts.manifest` resolve to the same modules; no caller or data format migration is required.
-- Archive standardization remains in `collectors.archive` until its eager package imports can be separated. Dataset, model and deployment settings are unchanged.
+- Archive standardization implementation: `solar_forecast.datasets.archive_standardizer`.
+- `collectors.archive` and the package-level service export remain compatible. Dataset, model and deployment settings are unchanged.

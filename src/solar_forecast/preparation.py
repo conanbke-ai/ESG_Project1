@@ -7,7 +7,7 @@ from solar_forecast.collectors.admission import (
     CollectedGenerationAdmissionResult,
     CollectedGenerationAdmissionService,
 )
-from solar_forecast.collectors.archive import (
+from solar_forecast.datasets.archive_standardizer import (
     HistoricalGenerationStandardizationService,
     StandardizationRun,
 )
