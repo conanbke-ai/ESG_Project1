@@ -232,3 +232,10 @@ Test 구간 발전량 예측, 모델 성능 비교·이상 분석을 서로 다�
 `DashboardBuilder`가 생성한 JSON에서 읽으므로 데이터 갱신 시 화면 코드와 통계가 분리됩니다.
 공개 JSON에는 로컬 경로, SHA-256, 인코딩, registry 검사명 같은 운영자 정보를 넣지 않습니다.
 과거 `plant_region_report_perm.html`은 성능 분석 화면으로 이동하는 호환 경로입니다.
+
+## E-A: structure-only module moves
+
+- Plant metadata implementation: `solar_forecast.collectors.plant_metadata`.
+- Artifact manifest storage implementation: `solar_forecast.infrastructure.artifact_store`.
+- Existing imports through `collectors.metadata` and `artifacts.manifest` resolve to the same modules; no caller or data format migration is required.
+- Archive standardization remains in `collectors.archive` until its eager package imports can be separated. Dataset, model and deployment settings are unchanged.
