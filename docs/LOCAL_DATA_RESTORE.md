@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 기존 발전사 원본과 위치 메타데이터 | `file/solar_data_file/`, 그 아래 `location/` | 기존 하위 폴더, 파일명, 인코딩과 원본 바이트 유지 |
 | 수집한 공급기관 원본 | `file/raw/<공급기관>/` | 같은 하위 경로에 보존. 영암 입력은 `file/raw/한국농어촌공사/영암/` |
+| 발전소·호기 참조 목록 | `file/generator_file/` | 발전량 원본과 분리하고 실제 사용한 목록의 버전·적용 기간을 기록. 목록이 있다고 해서 원본을 대체하지 않음 |
 | KMA 기상 참조 | `file/KMA_data_file/` | 사용한 연도의 기상 파일과 동일한 참조를 사용 |
 | 기존 병합 발전량 입력 | `file/merge_data/val.csv` | 기존 비교·검증을 재현할 때 동일 버전 사용 |
 | 수집 표준본(Silver), 준비 결과 | `file/standardized/downloads/`, `file/standardized/` | 원본이 아니다. 다만 현재 `prepare-data`가 `downloads/`를 읽으므로 기존 입력 집합을 재현하려면 그때의 Silver와 manifest를 보존·복원하거나 같은 원본으로 다시 만들어 일치 여부를 확인 |
