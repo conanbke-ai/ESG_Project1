@@ -72,3 +72,12 @@ def test_xgboost_prediction_artifact_keeps_stable_alignment_key():
     assert predictions.loc[0, "plant_id"] == "company:plant"
     assert predictions.loc[0, "split"] == "test"
     assert predictions.loc[0, "y_pred"] == predictions.loc[0, "xgb_pred"]
+
+
+def test_metrics_keep_legacy_import_identity():
+    from solar_forecast.ensemble import metrics as legacy
+    from solar_forecast.evaluation import regression_metrics as current
+
+    for name in ("REQUIRED_PREDICTION_COLUMNS", "validate_predictions",
+                 "calculate_metrics", "aggregate_metrics", "_group_metrics"):
+        assert getattr(legacy, name) is getattr(current, name)
