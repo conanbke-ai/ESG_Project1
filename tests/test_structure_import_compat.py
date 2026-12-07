@@ -73,3 +73,38 @@ from solar_forecast.preparation import HistoricalGenerationStandardizationServic
 assert preparation_service is HistoricalGenerationStandardizationService
 """
     subprocess.run([sys.executable, "-B", "-c", source, first_import], check=True)
+
+
+def test_generation_contract_keeps_legacy_exports():
+    from solar_forecast.collectors import normalization
+    from solar_forecast.datasets import generation_contract as contract
+    from solar_forecast.features import service
+
+    assert normalization.GENERATION_COLUMNS is service.GENERATION_COLUMNS is contract.GENERATION_COLUMNS
+    assert normalization.GENERATION_CONTRACT_VERSION == contract.GENERATION_CONTRACT_VERSION == "generation.hourly.v1"
+    assert normalization.classify_energy_source is service.classify_energy_source is contract.classify_energy_source
+    assert contract.GENERATION_COLUMNS == [
+        "timestamp", "company", "plant_id", "plant", "unit", "energy_source",
+        "generation_mwh", "capacity_mw", "tilt_deg", "latitude", "longitude",
+        "address", "source_file",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("  태양광  ", "solar"),
+        ("Photovoltaic", "solar"),
+        ("해상풍력", "wind"),
+        ("Hydro", "hydro"),
+        ("에너지저장", "storage"),
+        ("ESS", "storage"),
+        ("미등록", "unknown"),
+        (None, "unknown"),
+        ("태양광+ESS", "solar"),
+    ],
+)
+def test_generation_energy_source_contract_keeps_expected_labels(label, expected):
+    from solar_forecast.datasets.generation_contract import classify_energy_source
+
+    assert classify_energy_source(label) == expected

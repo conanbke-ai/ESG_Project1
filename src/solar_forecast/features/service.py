@@ -12,11 +12,8 @@ import pandas as pd
 from solar_forecast.artifacts.manifest import write_json_atomic
 from solar_forecast.collectors.metadata import PlantMetadataCatalog
 from solar_forecast.collectors.identity import read_generation_partition
-from solar_forecast.collectors.normalization import (
-    GENERATION_COLUMNS,
-    classify_energy_source,
-    read_csv_with_fallback,
-)
+from solar_forecast.collectors.normalization import read_csv_with_fallback
+from solar_forecast.datasets.generation_contract import GENERATION_COLUMNS, classify_energy_source
 from solar_forecast.jobs.contracts import (
     JOB_CONTRACT_SCHEMA_VERSION,
     MODEL_READY_MANIFEST_CONTRACT,
