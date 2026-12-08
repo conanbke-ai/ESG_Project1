@@ -30,5 +30,5 @@ class CollectionConfig:
 
 
 def load_source_catalog() -> dict[str, dict[str, Any]]:
-    resource = files("solar_forecast.collectors").joinpath("sources.json")
+    resource = files("solar_forecast").joinpath("resources", "sources.json")
     return json.loads(resource.read_text(encoding="utf-8"))
