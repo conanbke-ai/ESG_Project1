@@ -71,3 +71,24 @@
 ## 2026-12-08 · 이상징후 이벤트와 정책 병합 기록
 
 - **ESG-EA-STRUCTURE-SLICE-4 | MAIN_INTEGRATED / LOCAL_SYNC_PENDING** · 담당 E-A. [#18](https://github.com/conanbke-ai/ESG_Project1/pull/18) 검증 후보 `bba162f7f2f1848a6775465985fe94ee00193096`, 실제 main 병합 `5998174127dcfdee2a8d8b203396f5b80ab86148`. 변경 경로 여섯 개의 파일 내용이 검증 후보와 같다. 기존 이벤트 기록, 판정 기준 및 알림 소비자 호출을 유지했다. 테스트 4건과 JSONL·검증 목록 출력 동등성 3건 확인. 실제 알림 발송·운영 DB·CI·배포는 `NOT_RUN`. 원본 #2에서는 같은 코드 이동을 반복하지 않는다.
+
+## 2026-12-08 · 모델·알림 설정 병합 및 원본 #2·#6 잔여 인계
+
+- **ESG-EA-STRUCTURE-SLICE-5 | MAIN_INTEGRATED / LOCAL_SYNC_PENDING** · 담당 E-A. [#19](https://github.com/conanbke-ai/ESG_Project1/pull/19) 검증 후보 `ba85bd0aea9c7ff943f24a4bee231659a097aa12`, 실제 main 병합 `046ca06ed0d1b99c74c73632ada7803a97210629`, 동일 트리 `3acd851e85ffb3d51863fd82a56d9720efa43455`. `settings.py`, `notifications/config.py`의 기존 import를 유지하면서 구현을 `config_loader.py`, `notifications/notification_config.py`로 분리했다. 프로젝트 기준 모델 설정 경로와 알림 기본 발송 차단 등 합성 테스트 3건 통과. GitHub CI·실알림·운영 DB·배포 `NOT_RUN`.
+
+### 원본 복구와 중복 방지
+
+- 원본 작성 계정은 두 PR 모두 `conanbke-ai`. E-A [#2 원본 커밋](https://github.com/conanbke-ai/ESG_Project1/commit/c22de305f95cc1e8dc5e55e1d1c88385c04626d4) `refactor/project-structure-asos@c22de305f95cc1e8dc5e55e1d1c88385c04626d4`, E-B [#6 원본 커밋](https://github.com/conanbke-ai/ESG_Project1/commit/255da9ff4605ee5eab00665128f11a73082f0471) `feat/esg-forecast-preflight-eb@255da9ff4605ee5eab00665128f11a73082f0471`. 두 커밋의 Git 트리를 직접 조회했다. 두 PR 모두 초안 상태이며 원본 브랜치와 복구 경로를 유지한다. Windows 미커밋 변경·원본 데이터·가중치까지 복구 가능하다는 뜻은 아니다. 이 검수에서 로컬 보존·복원 실행은 `UNVERIFIED / NOT_RUN`.
+- #2의 기준 `12b1026f100ec56261442b363da192b5220a303e`, #6의 기준 `13c4c85ffe1c0421b4bb9b4bd32453863d08d76e` 각각에 대해 원본 diff를 재구성하고 위 main과 비교했다. #2 변경 기록 235개 중 새 경로의 내용이 동일한 항목 9개, 같은 경로에 있으나 내용이 다른 항목 43개, 원본의 새 경로가 main에 없는 항목 170개, 원본에서 지웠지만 main이 보존한 경로 13개다. 이는 기능 수나 미병합 수가 아니다. 이전 호환 경로와 통합본을 먼저 확인한다.
+- #2·#6에서 이미 반영한 범위는 위 #8, #10~#14, #16~#19 기록을 따른다. 예: #6의 `tools/audit_generation_readiness.py`는 원본과 현재 main의 파일 내용이 동일하다. main의 전용 테스트에는 원본 바이트·공란 보존과 보고서 경로 덮어쓰기 방지 2건이 추가됐다. #6의 나머지 6개 변경 경로는 main에 없으며 미래 기상·예측 코드/테스트 4개와 원본 문서 2개다. 전체 색인을 덮어쓰지 않고 원본 문서를 근거로 참조한다.
+
+### 남은 작업과 완료 기준
+
+| ID / 상태 / 담당 | 현재 미반영 사유와 영향 | 재개 순서·완료 기준 |
+| --- | --- | --- |
+| `ESG-EA-STRUCTURE-REMAINDER` / `REVIEW_PENDING` / E-A | #2의 CLI·수집·파이프라인·모델 경로를 전체 적용하면 기존 명령, 출력 경로 또는 데이터 계약이 달라질 수 있다. `reporting/province_boundaries.py` → `sgis_boundaries.py` 같은 독립 후보와 실행 계약을 바꾸는 변경을 별개로 다룬다. | 후속 구조 PR은 코드 이동만 독립 검증 가능한 경우에 묶는다. 호출부, 기존 import, CLI 도움말·기본 출력 경로 및 격리 실행 결과가 같아야 한다. 이 인계에서 기능 재검증은 `NOT_RUN`. |
+| `E-A-ADMISSION-CALENDAR` / `DEFERRED_AFTER_ARCHITECTURE` / E-A | #2의 `quality/generation_quality.py`는 단순 이동이 아니라 무한값 및 기상 결측·비정상값의 판정과 학습 대상에 영향을 준다. 새 ASOS 수집, 데이터 편입, 시계열 분할은 운영 입력과 학습 대상까지 바꾼다. | 구조 정리 후 첫 단계. 공급기관 원본·단위·설비/호기·적용일·자료 가용 시점 및 고정 분할을 확인한다. 원본 용량 우선, 공란만 확인된 설비 목록을 참조한다. 기존/신규 편입 행의 차이·사유와 미래값 누출 여부를 재현할 수 있어야 한다. |
+| `E-A-MODEL-BENCHMARK` / `DEFERRED_AFTER_ARCHITECTURE` / E-A | #2의 `jobs/benchmark_job.py`, `evaluation/model_selection.py`, `config/experiments/optimized.json`은 구조 이동 외에 후보 학습·선택과 지표 표시를 바꾼다. | 데이터·시간 분할 확정 후 동일 발전소·예측 시점·목표 행으로 비교한다. 선택/보정과 미사용 최종 시험을 분리하고 결과·환경을 고정 SHA에 연결한다. #2의 제한 CPU 실측 이력은 `ec65b96ed868c494120297615b1bc4054b3efaab`에서만 유효하며 현재 main 실측 검증은 `NOT_RUN`. |
+| `E-B-FORECAST-PREFLIGHT` / `DEFERRED_AFTER_ARCHITECTURE` / E-B | #6의 미래 기상 검증과 예측 비교는 공개 시각이 확인된 예보가 필요하다. #14 발전량 점검과 별개이며, 지금은 실예측 근거가 아니다. | 데이터 계약 확정 후 모의 검증부터 하고 실제 예보 가용 시점, 동일 관측 키, 1/24/48/72시간 대응을 확인한다. 이 검수의 실데이터·예측·학습은 `NOT_RUN`. |
+
+- 원본 데이터나 가중치를 Git에 추가하지 않는다. 다음 경로 정리에서 변경이 필요한 경우에만 `docs/LOCAL_DATA_RESTORE.md`를 기준으로 원본을 보존한다. 구조 정리와 미커밋 대조가 끝난 뒤 확정 main을 Windows 정식 폴더에 한 번 반영하고, 프로그램이 원본을 읽는지 확인하기 전에는 기존 폴더·브랜치를 삭제하지 않는다.
