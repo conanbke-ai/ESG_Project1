@@ -29,3 +29,15 @@ class ReportPort(Protocol):
     def write(
         self, metrics: dict[str, Any], anomalies: pd.DataFrame, source: Path, output_path: Path
     ) -> Path: ...
+
+
+class ErrorReportPort(Protocol):
+    def __call__(
+        self,
+        run_dir: Path,
+        error: BaseException,
+        /,
+        *,
+        stage: str,
+        context: dict[str, Any],
+    ) -> Path: ...
