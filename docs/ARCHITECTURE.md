@@ -32,7 +32,7 @@
 | `file/` | 기존 원본·표준화 데이터 계약. 공급기관 원본의 경로와 바이트는 그대로 보존한다. |
 
 - `pyproject.toml` 등 도구가 루트에서 찾는 파일과 `AGENTS.md`, `ACTIVE_WORK.md`는 현재 진입점을 유지한다.
-- `collectors/sources.json`은 설치 패키지의 기본 리소스다. 이동은 소스에서의 실행과 wheel 설치 후 기본값 로딩, 그리고 별도 설정 파일을 넘겼을 때의 동작을 모두 확인한 뒤 판단한다. 복제본을 두 군데에서 관리하지 않는다.
+- 수집기 기본 목록은 설치 패키지의 `src/solar_forecast/resources/sources.json` 한 곳에서 관리한다. `collectors/config.py`는 읽는 코드만 담당한다. 별도로 관리하는 프로젝트 설정과 중복 정의하지 않는다.
 - 루트의 대시보드 HTML은 기존 주소에서 새 화면으로 이동하는 호환 진입점이다. 문서나 중복 화면으로 간주해 옮기거나 삭제하지 않는다.
 - 설정의 **값**과 그 값을 해석하는 **코드**를 구분한다. `config_loader.py`나 `notification_config.py` 같은 실행 모듈을 파일 이름만 보고 `config/`로 옮기지 않는다.
 

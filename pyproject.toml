@@ -33,7 +33,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-"solar_forecast.collectors" = ["sources.json"]
+"solar_forecast" = ["resources/sources.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
