@@ -9,7 +9,7 @@ from typing import Any
 from solar_forecast.artifacts.manifest import replace_file_atomic
 from solar_forecast.reporting.model_analytics import ModelAnalyticsService
 from solar_forecast.reporting.national_inventory import build_national_inventory
-from solar_forecast.reporting.province_boundaries import validate_province_boundaries
+from solar_forecast.reporting.sgis_boundaries import validate_province_boundaries
 
 
 @dataclass(frozen=True)

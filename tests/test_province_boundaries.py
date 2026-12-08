@@ -111,3 +111,11 @@ def test_sgis_source_bundle_verifies_archive_and_every_sidecar(tmp_path: Path):
     source_path.with_suffix(".dbf").write_bytes(b"tampered")
     with pytest.raises(ProvinceBoundaryError, match="differs from the verified archive"):
         verify_sgis_source_bundle(source_path, archive_path, source=source)
+
+
+def test_previous_boundary_module_exports_identical_objects():
+    from solar_forecast.reporting import province_boundaries, sgis_boundaries
+
+    assert province_boundaries.__all__ == sgis_boundaries.__all__
+    for name in province_boundaries.__all__:
+        assert getattr(province_boundaries, name) is getattr(sgis_boundaries, name)
