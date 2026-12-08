@@ -1,20 +1,5 @@
-from __future__ import annotations
+"""기존 수집기 계약 import 경로를 유지한다."""
 
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Protocol
+from .contracts import CollectionResult, Collector
 
-
-@dataclass(frozen=True)
-class CollectionResult:
-    source: str
-    status: str
-    files: list[Path] = field(default_factory=list)
-    rows: int = 0
-    message: str = ""
-
-
-class Collector(Protocol):
-    name: str
-
-    def collect(self) -> CollectionResult: ...
+__all__ = ["CollectionResult", "Collector"]
