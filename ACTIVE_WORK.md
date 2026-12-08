@@ -63,3 +63,7 @@
 ## 2026-12-08 · 전처리·CSV·수집 보조 모듈 병합 기록
 
 - **ESG-EA-STRUCTURE-SLICE-2 | MAIN_INTEGRATED / LOCAL_SYNC_PENDING** · 담당 E-A. [#16](https://github.com/conanbke-ai/ESG_Project1/pull/16)의 검증 후보 `680858b243336f44b680a9d89724fe4bb7eda853`, 실제 main 병합 `7123b32f2b1a2a89e7c7fc6371ccb2dfdb0be337`, 동일 트리 `468e48cf6245c62bf65f5c3d28d3f3777f705f55`. 수치 전처리·CSV 저장·다운로드 파일명·오류 보고서 구현을 옮겼고 기존 import 및 로깅 채널을 유지했다. 격리 체크아웃 테스트 46건과 하위 검사 4건 통과. GitHub CI, 실수집·학습·예측·배포는 `NOT_RUN`. 원본 [#2](https://github.com/conanbke-ai/ESG_Project1/pull/2)와 [#6](https://github.com/conanbke-ai/ESG_Project1/pull/6)의 같은 구현을 다시 이관하지 않는다. 발전량 품질 판정·데이터 편입·미래 기상·예측 범위는 기존 보류 상태를 유지한다.
+
+## 2026-12-08 · HTML 보고서와 수집 결과 계약 병합 기록
+
+- **ESG-EA-STRUCTURE-SLICE-3 | MAIN_INTEGRATED / LOCAL_SYNC_PENDING** · 담당 E-A. [#17](https://github.com/conanbke-ai/ESG_Project1/pull/17) 검증 후보 `e5a36b7aeaeb6cbe635898d91919491881abb403`, 실제 main 병합 `a921b95313f2809791feecf2381ce1743b5c6709`. 변경 파일 6개의 blob이 검증 후보와 동일하다. 기존 HTML 보고서의 출력과 수집 결과 계약을 유지하면서 구현 위치만 분리했다. 격리 테스트 29건 및 기존/후보 HTML 바이트 비교 6건 통과. CI·실수집·실제 학습·배포는 미실행. 원본 #2에서 동일 범위를 다시 이관하지 않으며 Windows 작업대장은 동기화하지 않았다.
