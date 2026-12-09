@@ -82,14 +82,9 @@ class DataPreparationService:
                 self.output_dir / "candidates" / "krc_yeongam",
             ).run()
             if candidate_intake.status == "generation_ready_for_registry":
-                candidate_paths = tuple(
-                    sorted(
-                        (self.output_dir / "candidates" / "krc_yeongam" / "generation").glob(
-                            "*.csv.gz"
-                        )
-                    )
-                )
-                generation_paths = (*generation_paths, *candidate_paths)
+                # Only this audited run's outputs are inputs; older files may
+                # still be present because this service does not delete them.
+                generation_paths = (*generation_paths, *candidate_intake.partition_paths)
         builder = NationwideModelDatasetBuilder(self.weather_root, metadata)
         legacy_generation = builder.read_legacy_generation(self.merged_source)
         legacy_quality = QualityAuditService().run(
