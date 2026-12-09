@@ -58,6 +58,10 @@ def test_candidate_intake_separates_generation_gate_from_weather_admission(tmp_p
         encoding="cp949",
     )
 
+    stale = output_dir / "generation" / "krc_yeongam_2019.csv.gz"
+    stale.parent.mkdir(parents=True)
+    stale.write_bytes(b"an earlier run's output")
+
     result = KrcYeongamCandidateIntakeService(
         source_dir,
         output_dir,
@@ -77,6 +81,9 @@ def test_candidate_intake_separates_generation_gate_from_weather_admission(tmp_p
     ]
     assert all(profile.generation_gate_passed for profile in result.profiles)
     manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert result.partition_paths == (output_dir / "generation" / "krc_yeongam_2022.csv.gz",)
+    assert [p["path"] for p in manifest["partitions"]] == [str(p) for p in result.partition_paths]
+    assert stale.read_bytes() == b"an earlier run's output"
     assert manifest["unit_review_required"] is False
     assert manifest["unit_validation"]["passed"] is True
     assert manifest["weather_join"]["ready"] is False

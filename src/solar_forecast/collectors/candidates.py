@@ -62,6 +62,7 @@ class CandidateIntakeResult:
     status: str
     source_files: tuple[CandidateSourceFile, ...]
     profiles: tuple[CandidatePlantProfile, ...]
+    partition_paths: tuple[Path, ...] = ()
 
 
 class KrcYeongamCandidateIntakeService:
@@ -212,6 +213,7 @@ class KrcYeongamCandidateIntakeService:
             status=status,
             source_files=tuple(source_results),
             profiles=profiles,
+            partition_paths=tuple(partition_paths),
         )
 
     def _profile_plant(
