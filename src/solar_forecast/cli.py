@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Sequence
 
+from solar_forecast.cli_arguments import csv_list as _csv_list
 from solar_forecast.collectors import (
     CollectionConfig,
     CollectionService,
@@ -26,15 +27,7 @@ from solar_forecast.jobs.notification_dispatch import (
 )
 from solar_forecast.jobs.training import TrainingService
 from solar_forecast.settings import ModelJobConfig, PROJECT_ROOT, load_model_config
-from solar_forecast.verification import (
-    PipelineVerificationService,
-    VerificationConfig,
-    build_collection_config,
-)
-
-
-def _csv_list(value: str | None) -> list[str] | None:
-    return [item.strip() for item in value.split(",") if item.strip()] if value else None
+from solar_forecast.verification_commands import run_verify_e2e
 
 
 def _sequence(args: argparse.Namespace):
@@ -136,59 +129,6 @@ def _run_train(args: argparse.Namespace) -> None:
     config = ModelJobConfig(config.model, config.profile, values, config.source)
     run_dir = TrainingService().run(config, smoke=args.smoke)
     print(f"Completed {args.model}: {run_dir}")
-
-
-def _run_verify_e2e(args: argparse.Namespace) -> None:
-    if args.collect and not args.start_date:
-        raise SystemExit("--start-date is required when --collect is used")
-
-    collection_config = None
-    if args.collect:
-        collection_config = build_collection_config(
-            start_date=args.start_date,
-            end_date=args.end_date,
-            sources=args.sources,
-            output_dir=args.collection_output_dir,
-            standardized_output_dir=args.collection_standardized_output_dir,
-            overwrite=args.overwrite,
-            download_date=args.download_date,
-            komipo_station_codes=tuple(_csv_list(args.komipo_station_codes) or []),
-            api_max_calls=args.api_max_calls,
-        )
-
-    result = PipelineVerificationService(
-        VerificationConfig(
-            project_root=PROJECT_ROOT,
-            report_root=Path(args.report_root),
-            collect=args.collect,
-            collection_config=collection_config,
-            collection_manifest=Path(args.collection_manifest)
-            if args.collection_manifest
-            else None,
-            allow_collection_failures=args.allow_collection_failures,
-            prepare_data=not args.skip_prepare,
-            input_root=Path(args.input_root),
-            weather_root=Path(args.weather_root),
-            merged_source=Path(args.merged_source),
-            standardized_output_dir=Path(args.output_dir),
-            collected_generation_dir=(
-                None
-                if args.no_collected_downloads
-                else Path(args.collected_generation_dir)
-            ),
-            train_models=tuple(_csv_list(args.models) or []),
-            smoke=not args.full_train,
-            no_optuna=args.no_optuna,
-            max_trials=args.max_trials,
-            optimizer_timeout_seconds=args.optimizer_timeout_seconds,
-            build_dashboard=not args.skip_dashboard,
-            dashboard_output_dir=Path(args.dashboard_output_dir),
-        )
-    ).run()
-    print(f"E2E verification: {result.status}")
-    print(f"Report: {result.report_path}")
-    for step in result.steps:
-        print(f"- {step['name']}: {step['status']} ({step['duration_seconds']}s)")
 
 
 def _run_status(_: argparse.Namespace) -> None:
@@ -483,7 +423,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify_e2e.add_argument("--skip-dashboard", action="store_true")
     verify_e2e.add_argument("--dashboard-output-dir", default="dashboard")
     verify_e2e.add_argument("--report-root", default="artifacts/verification/e2e")
-    verify_e2e.set_defaults(func=_run_verify_e2e)
+    verify_e2e.set_defaults(func=run_verify_e2e)
 
     status = commands.add_parser("status", help="Show the active training job")
     status.set_defaults(func=_run_status)
