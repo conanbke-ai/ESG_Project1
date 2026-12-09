@@ -86,3 +86,18 @@ def test_prepare_data_contract_declares_gold_model_ready_schema() -> None:
     assert prepare.outputs[0].contract == MODEL_READY_MANIFEST_CONTRACT
     assert prepare.outputs[0].schema["properties"]["target"]["const"] == "generation_mwh"
     assert "schema_version" in prepare.outputs[0].schema["required"]
+
+
+def test_training_status_reports_lock_without_changing_it(tmp_path, capsys, monkeypatch) -> None:
+    monkeypatch.setattr("solar_forecast.cli.PROJECT_ROOT", tmp_path)
+    lock = tmp_path / "artifacts" / ".training.lock"
+
+    main(["status"])
+    assert capsys.readouterr().out == "No training job is active\n"
+    assert not lock.exists()
+
+    lock.parent.mkdir()
+    lock.write_text("synthetic-run", encoding="utf-8")
+    main(["status"])
+    assert capsys.readouterr().out == "Training active: synthetic-run\n"
+    assert lock.read_text(encoding="utf-8") == "synthetic-run"
