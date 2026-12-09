@@ -7,7 +7,8 @@ from typing import Iterable
 
 import pandas as pd
 
-from .normalization import classify_energy_source, read_csv_with_fallback
+from solar_forecast.datasets.generation_contract import classify_energy_source
+from solar_forecast.infrastructure.csv_reader import read_csv_with_fallback
 
 
 def canonical_plant_name(value: object) -> str:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from solar_forecast.collectors.metadata import PlantMetadataCatalog
+from solar_forecast.datasets.generation_contract import GENERATION_COLUMNS, classify_energy_source
 from solar_forecast.infrastructure.artifact_store import write_json_atomic
 from solar_forecast.quality.policy import GenerationQualityPolicy
 
@@ -36,7 +37,9 @@ class NationwideModelDatasetBuilder(ModelDatasetBuilder):
 LegacyModelDatasetBuilder = NationwideModelDatasetBuilder
 
 __all__ = [
+    "GENERATION_COLUMNS",
     "LegacyModelDatasetBuilder",
     "ModelDatasetResult",
     "NationwideModelDatasetBuilder",
+    "classify_energy_source",
 ]
