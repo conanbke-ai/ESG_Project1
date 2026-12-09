@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import date
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -16,16 +15,10 @@ from solar_forecast.collectors import (
 from solar_forecast.dataset_commands import run_audit_candidate_data, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
-from solar_forecast.jobs.contracts import (
-    get_job_contract,
-    job_contract_catalog,
-    list_job_contracts,
-)
-from solar_forecast.jobs.notification_dispatch import (
-    NotificationDispatchJob,
-    NotificationDispatchJobConfig,
-)
+from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_status
+from solar_forecast.jobs.contracts import list_job_contracts
 from solar_forecast.jobs.training import TrainingService
+from solar_forecast.notification_commands import run_notify_anomalies
 from solar_forecast.settings import ModelJobConfig, PROJECT_ROOT, load_model_config
 from solar_forecast.verification_commands import run_verify_e2e
 
@@ -132,8 +125,7 @@ def _run_train(args: argparse.Namespace) -> None:
 
 
 def _run_status(_: argparse.Namespace) -> None:
-    lock = PROJECT_ROOT / "artifacts" / ".training.lock"
-    print(f"Training active: {lock.read_text(encoding='utf-8')}" if lock.exists() else "No training job is active")
+    run_status(project_root=PROJECT_ROOT)
 
 
 def _run_evaluate_features(args: argparse.Namespace) -> None:
@@ -151,50 +143,7 @@ def _run_evaluate_features(args: argparse.Namespace) -> None:
 
 
 def _run_notify_anomalies(args: argparse.Namespace) -> None:
-    result = NotificationDispatchJob(project_root=PROJECT_ROOT).run(
-        NotificationDispatchJobConfig(
-            events=Path(args.events),
-            manifest=Path(args.manifest) if args.manifest else None,
-            routes=Path(args.routes),
-            outbox=Path(args.outbox) if args.outbox else None,
-            template_contract=args.template_contract,
-            live=args.live,
-        )
-    )
-    print(
-        f"Notification {result.mode}: {result.event_count} events verified, "
-        f"{result.queued} queued, {result.duplicates} duplicates"
-    )
-    print(
-        f"Provider accepted: {result.accepted}, dry-run suppressed: "
-        f"{result.suppressed}, retry pending: {result.retry_required}, "
-        f"fallback scheduled: {result.fallback_scheduled}, "
-        f"dead-lettered: {result.dead_lettered}, "
-        f"provider outcome unknown: {result.in_doubt}"
-    )
-    print("Provider acceptance is not the same as handset delivery confirmation.")
-
-
-def _run_jobs(args: argparse.Namespace) -> None:
-    if args.json:
-        print(json.dumps(job_contract_catalog(), ensure_ascii=False, indent=2))
-        return
-    print("Runnable job boundaries")
-    for contract in list_job_contracts():
-        readiness = "worker-ready" if contract.worker_ready else "readiness-check"
-        outputs = ", ".join(output.name for output in contract.outputs) or "none"
-        print(f"- {contract.job_id} [{readiness}]")
-        print(f"  command: {contract.command}")
-        print(f"  outputs: {outputs}")
-        print(f"  split: {contract.split_decision}")
-
-
-def _run_job_contract(args: argparse.Namespace) -> None:
-    try:
-        contract = get_job_contract(args.job)
-    except KeyError as exc:
-        raise SystemExit(str(exc)) from exc
-    print(json.dumps(contract.as_dict(), ensure_ascii=False, indent=2))
+    run_notify_anomalies(args, project_root=PROJECT_ROOT)
 
 
 def _run_build_dashboard(args: argparse.Namespace) -> None:
