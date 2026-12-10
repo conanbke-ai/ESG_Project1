@@ -6,7 +6,13 @@ import os
 from pathlib import Path
 import time
 
+from solar_forecast.artifacts.manifest import sha256_file
+
 from .naming import build_solar_download_filename
+
+
+class KoenOriginalConflict(RuntimeError):
+    """A new export differs from the original already archived for this name."""
 
 
 class KoenBrowserDownloader:
@@ -86,10 +92,13 @@ class KoenBrowserDownloader:
                 before = set(self.output_root.glob("*.csv"))
                 driver.execute_script("goCsvDown();")
                 downloaded = self._wait_for_csv(before)
-                if downloaded is not None:
-                    return self._move_original(downloaded, destination)
             except Exception:
                 time.sleep(2)
+                continue
+            # An archive write failure is not a browser retry. Leave the new
+            # bytes recoverable and report the failure to the caller.
+            if downloaded is not None:
+                return self._move_original(downloaded, destination)
         return None
 
     def _wait_for_csv(self, before: set[Path], timeout: int = 30) -> Path | None:
@@ -105,10 +114,34 @@ class KoenBrowserDownloader:
         """Move provider bytes unchanged; encoding conversion belongs to Silver."""
 
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if destination.exists() and not self.overwrite:
-            source.unlink(missing_ok=True)
+        if self.overwrite:
+            source.replace(destination)
             return destination
-        source.replace(destination)
+
+        # Incoming and archive paths are in the same download tree. Publish
+        # without replacing an original that another run has just saved.
+        try:
+            os.link(source, destination)
+        except FileExistsError:
+            incoming_hash = sha256_file(source)
+            if sha256_file(destination) != incoming_hash:
+                # Keep distinct bytes beside the original, but outside the
+                # *.csv scans used by the standardizer and admission pipeline.
+                pending = destination.with_suffix(f".{incoming_hash}.csv.pending")
+                try:
+                    os.link(source, pending)
+                except FileExistsError:
+                    if sha256_file(pending) != incoming_hash:
+                        raise KoenOriginalConflict(
+                            f"KOEN pending export has different bytes: {pending}; "
+                            f"incoming export retained at {source}"
+                        )
+                source.unlink()
+                raise KoenOriginalConflict(
+                    f"KOEN export has different bytes for {destination}; "
+                    f"new original retained for review at {pending}"
+                )
+        source.unlink()
         return destination
 
 
