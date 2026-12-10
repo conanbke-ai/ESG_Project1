@@ -80,14 +80,16 @@ class PipelineVerificationService:
 
         prepared = None
         try:
-            self._run_step(steps, "collection_manifest", self._inspect_collection_manifest)
             if self.config.collect:
-                self._run_step(steps, "official_collection", self._run_collection)
+                self._run_step(steps, "collection_manifest", self._inspect_historical_collection_manifest)
+                collected = self._run_step(steps, "official_collection", self._run_collection)
                 self._run_step(
                     steps,
                     "collection_manifest_after_collect",
-                    self._inspect_collection_manifest,
+                    lambda: self._inspect_collection_manifest(Path(collected["manifest_path"])),
                 )
+            else:
+                self._run_step(steps, "collection_manifest", self._inspect_collection_manifest)
             if self.config.prepare_data:
                 prepared = self._run_step(steps, "prepare_data", self._run_prepare_data)
             for model in self.config.train_models:
@@ -121,6 +123,7 @@ class PipelineVerificationService:
                     "steps": len(steps),
                     "failed_steps": sum(step["status"] == "failed" for step in steps),
                     "warnings": self._warning_count(steps),
+                    "historical_warnings": self._warning_count(steps, historical=True),
                 },
                 "steps": steps,
             }
@@ -161,13 +164,23 @@ class PipelineVerificationService:
             raise error
         return details
 
-    def _inspect_collection_manifest(self) -> dict[str, Any]:
-        manifest_path = (
+    def _inspect_historical_collection_manifest(self) -> dict[str, Any]:
+        # Older evidence is contextual when current collection is requested.
+        try:
+            details = self._inspect_collection_manifest()
+        except (OSError, ValueError) as exc:
+            details = {"status": "unreadable", "warnings": [f"Historical manifest could not be read: {exc}"]}
+        return {**details, "scope": "historical"}
+
+    def _inspect_collection_manifest(self, current_path: Path | None = None) -> dict[str, Any]:
+        manifest_path = current_path if current_path is not None else (
             self._resolve(self.config.collection_manifest)
             if self.config.collection_manifest
             else self._latest_collection_manifest()
         )
-        if manifest_path is None or not manifest_path.exists():
+        if manifest_path is None or not manifest_path.is_file():
+            if current_path is not None:
+                raise FileNotFoundError(f"Current collection manifest was not written: {current_path}")
             return {
                 "status": "not_found",
                 "warnings": [
@@ -176,13 +189,21 @@ class PipelineVerificationService:
                 ],
             }
         payload = self._read_json(manifest_path)
+        if not isinstance(payload, dict):
+            raise ValueError(f"Collection manifest is not an object: {manifest_path}")
         results = payload.get("results", [])
+        file_artifacts = payload.get("file_artifacts", [])
+        if (not isinstance(results, list)
+                or any(not isinstance(row, dict) or not isinstance(row.get("files", []), list) for row in results)
+                or not isinstance(file_artifacts, list)):
+            raise ValueError(f"Invalid collection manifest results or file artifacts: {manifest_path}")
         failures = [
             row
             for row in results
             if str(row.get("status")) in TERMINAL_COLLECTION_FAILURES
         ]
         return {
+            **({"scope": "current"} if current_path is not None else {}),
             "manifest_path": str(manifest_path),
             "start_date": payload.get("start_date"),
             "end_date": payload.get("end_date"),
@@ -196,9 +217,9 @@ class PipelineVerificationService:
                 }
                 for row in results
             ],
-            "file_artifacts": len(payload.get("file_artifacts", [])),
+            "file_artifacts": len(file_artifacts),
             "warnings": [
-                "Latest collection manifest contains failed or unsupported sources: "
+                "Collection manifest contains failed or unsupported sources: "
                 + ", ".join(str(row.get("source")) for row in failures)
             ]
             if failures
@@ -208,7 +229,8 @@ class PipelineVerificationService:
     def _run_collection(self) -> dict[str, Any]:
         if self.config.collection_config is None:
             raise ValueError("collection_config is required when collect=True")
-        results = CollectionService(self.config.collection_config).run()
+        collection = CollectionService(self.config.collection_config).run_with_manifest()
+        results = collection.results
         failures = [
             result
             for result in results
@@ -218,6 +240,7 @@ class PipelineVerificationService:
             failed = ", ".join(f"{item.source}:{item.status}" for item in failures)
             raise RuntimeError(f"Official collection failed: {failed}")
         return {
+            "manifest_path": str(collection.manifest_path),
             "sources": [
                 {
                     "source": result.source,
@@ -442,11 +465,12 @@ class PipelineVerificationService:
         return json.loads(Path(path).read_text(encoding="utf-8"))
 
     @staticmethod
-    def _warning_count(steps: list[dict[str, Any]]) -> int:
+    def _warning_count(steps: list[dict[str, Any]], *, historical: bool = False) -> int:
         return sum(
-            len(step.get("details", {}).get("warnings", []))
+            len(details.get("warnings", []))
             for step in steps
-            if isinstance(step.get("details"), dict)
+            if isinstance((details := step.get("details")), dict)
+            and (details.get("scope") == "historical") == historical
         )
 
     @staticmethod
