@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 import logging
@@ -14,22 +15,9 @@ from solar_forecast.infrastructure.error_report import write_error_report
 from solar_forecast.infrastructure.local_env import load_local_env
 
 from .base import CollectionResult
-from .config import CollectionConfig, load_source_catalog
+from .collector_factory import CollectorFactory, build_collector_factories
+from .config import CollectionConfig
 from .csv_artifacts import inspect_csv_artifact
-from .generation import (
-    DataGoFileCollector,
-    DataGoDatasetSpec,
-    EwpAttachmentSpec,
-    EwpTrainingDataCollector,
-    KoenHomepageCollector,
-)
-from .kma import KmaAsosHourlyCollector
-from .openapi import KomipoRenewableCollector
-from .normalization import (
-    DailyWideGenerationNormalizer,
-    IWEST_WIDE_SCHEMA,
-    KOSPO_WIDE_SCHEMA,
-)
 
 
 logger = logging.getLogger(__name__)
@@ -44,47 +32,14 @@ class CollectionRun:
 class CollectionService:
     """Application service that isolates collectors and owns run artifacts."""
 
-    def __init__(self, config: CollectionConfig):
+    def __init__(
+        self,
+        config: CollectionConfig,
+        *,
+        factories: Mapping[str, CollectorFactory] | None = None,
+    ):
         self.config = config
-        catalog = load_source_catalog()
-        kospo = catalog["kospo"]
-        ewp = catalog["ewp"]
-        iwest = catalog["iwest"]
-        kospo_spec = DataGoDatasetSpec(
-            "kospo",
-            kospo["dataset_id"],
-            kospo["detail_id"],
-            kospo["organization"],
-            kospo["detail_name"],
-        )
-        iwest_spec = DataGoDatasetSpec(
-            "iwest",
-            iwest["dataset_id"],
-            iwest["detail_id"],
-            iwest["organization"],
-            iwest["detail_name"],
-        )
-        ewp_spec = EwpAttachmentSpec(
-            detail_url=ewp["dataset_page"],
-            download_url=ewp["download_url"],
-            attachment_id=ewp["attachment_id"],
-            order_number=ewp["order_number"],
-            page_code=ewp["page_code"],
-            organization=ewp["organization"],
-            detail_name=ewp["detail_name"],
-        )
-        self._factories = {
-            "koen": lambda: KoenHomepageCollector(config),
-            "kospo": lambda: DataGoFileCollector(
-                kospo_spec, config, DailyWideGenerationNormalizer(KOSPO_WIDE_SCHEMA)
-            ),
-            "ewp": lambda: EwpTrainingDataCollector(config, ewp_spec),
-            "iwest": lambda: DataGoFileCollector(
-                iwest_spec, config, DailyWideGenerationNormalizer(IWEST_WIDE_SCHEMA)
-            ),
-            "kma": lambda: KmaAsosHourlyCollector(config),
-            "komipo": lambda: KomipoRenewableCollector(config),
-        }
+        self._factories = build_collector_factories(config) if factories is None else dict(factories)
 
     def run(self) -> list[CollectionResult]:
         return self.run_with_manifest().results
