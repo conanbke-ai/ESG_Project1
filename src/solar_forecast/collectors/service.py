@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 import logging
 from pathlib import Path
@@ -32,6 +33,12 @@ from .normalization import (
 
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class CollectionRun:
+    results: list[CollectionResult]
+    manifest_path: Path
 
 
 class CollectionService:
@@ -80,6 +87,9 @@ class CollectionService:
         }
 
     def run(self) -> list[CollectionResult]:
+        return self.run_with_manifest().results
+
+    def run_with_manifest(self) -> CollectionRun:
         load_local_env()
         run_dir = self.config.output_dir / "runs" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         run_dir.mkdir(parents=True, exist_ok=False)
@@ -108,8 +118,9 @@ class CollectionService:
                 if path.suffix.lower() == ".csv" and path.exists()
             ],
         }
-        write_json_atomic(run_dir / "collection_manifest.json", manifest)
-        return results
+        manifest_path = run_dir / "collection_manifest.json"
+        write_json_atomic(manifest_path, manifest)
+        return CollectionRun(results, manifest_path.resolve())
 
     def _collect(self, source: str, run_dir: Path) -> CollectionResult:
         factory = self._factories.get(source)
