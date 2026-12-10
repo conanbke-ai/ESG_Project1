@@ -15,7 +15,7 @@ from solar_forecast.collectors import (
 from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
-from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_status
+from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_audit_checkpoint, run_status
 from solar_forecast.jobs.contracts import list_job_contracts
 from solar_forecast.jobs.training import TrainingService
 from solar_forecast.notification_commands import run_notify_anomalies
@@ -295,6 +295,12 @@ def build_parser() -> argparse.ArgumentParser:
     audit_gold.add_argument("--manifest", required=True, help="Existing model-ready manifest within the project")
     audit_gold.add_argument("--json", action="store_true", help="Print the full audit report to stdout")
     audit_gold.set_defaults(func=run_audit_gold)
+
+    audit_checkpoint = commands.add_parser(
+        "audit-checkpoint", help="Inspect existing checkpoint metadata without resuming training",
+    )
+    audit_checkpoint.add_argument("--config", required=True, help="Model JSON config within the project")
+    audit_checkpoint.set_defaults(func=run_audit_checkpoint)
 
     train = commands.add_parser("train", help="Run one independently locked model job")
     train.add_argument("model", choices=["xgboost", "cnn_bilstm"])

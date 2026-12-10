@@ -34,3 +34,15 @@ def _run_job_contract(args: argparse.Namespace) -> None:
     except KeyError as exc:
         raise SystemExit(str(exc)) from exc
     print(json.dumps(contract.as_dict(), ensure_ascii=False, indent=2))
+
+def run_audit_checkpoint(args: argparse.Namespace) -> None:
+    """Return a read-only metadata report as JSON on stdout."""
+    from solar_forecast.models.checkpoint_audit import audit_checkpoint_config
+    from solar_forecast.settings import PROJECT_ROOT
+
+    try:
+        result = audit_checkpoint_config(Path(args.config), project_root=PROJECT_ROOT)
+    except (OSError, TypeError, KeyError, ValueError) as exc:
+        print(json.dumps({"checkpoint_status": "ERROR", "error": str(exc)}, ensure_ascii=False))
+        raise SystemExit(2) from exc
+    print(json.dumps(result, ensure_ascii=False, indent=2))
