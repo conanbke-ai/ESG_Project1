@@ -7,6 +7,8 @@ from typing import Iterable
 
 import pandas as pd
 
+from solar_forecast.infrastructure.generation_partition_reader import read_generation_partition_projection
+
 
 KOSPO_IDENTITY_RULE = "kospo.busan-rail-2.v1"
 KOSPO_IDENTITY_EVIDENCE = "https://www.data.go.kr/data/15156688/fileData.do"
@@ -84,10 +86,8 @@ def read_generation_partition(path: Path, columns: Iterable[str]) -> pd.DataFram
     its bytes or requiring a fresh official download.
     """
 
-    selected = list(columns)
-    accepted_columns = {*selected, "unit"}
-    frame = pd.read_csv(path, usecols=lambda column: column in accepted_columns)
-    missing = set(selected) - set(frame.columns)
-    if missing:
-        raise ValueError(f"Generation partition columns are missing: {sorted(missing)}")
-    return resolve_generation_identity(frame)[selected]
+    return read_generation_partition_projection(
+        path,
+        columns,
+        resolve_identity=resolve_generation_identity,
+    )
