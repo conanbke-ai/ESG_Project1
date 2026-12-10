@@ -93,3 +93,18 @@ def run_audit_gold(args: argparse.Namespace) -> None:
             print(json.dumps(issue, ensure_ascii=False))
     if report["status"] != "PASS":
         raise SystemExit(1)
+
+def run_audit_observed_splits(args: argparse.Namespace) -> None:
+    """Print the historical target coverage of explicitly bounded periods."""
+    import json
+
+    from solar_forecast.evaluation.observed_split_audit import audit_observed_csv, fixed_boundaries
+
+    try:
+        bounds, test_end = fixed_boundaries(
+            args.train_end, args.validation_end, args.calibration_end, args.test_end, args.gap_hours,
+        )
+        report = audit_observed_csv(args.data, bounds, test_end)
+    except (OSError, ValueError, OverflowError) as exc:
+        raise SystemExit(f"audit-observed-splits: {exc}") from exc
+    print(json.dumps(report, ensure_ascii=False, indent=2))
