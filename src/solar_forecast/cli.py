@@ -12,7 +12,7 @@ from solar_forecast.collectors import (
     CollectionConfig,
     CollectionService,
 )
-from solar_forecast.dataset_commands import run_audit_candidate_data, run_prepare_data
+from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
 from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_status
@@ -290,6 +290,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="file/standardized/candidates/krc_yeongam",
     )
     audit_candidate.set_defaults(func=run_audit_candidate_data)
+
+    audit_gold = commands.add_parser("audit-gold", help="Compare existing Gold CSV and partition exports")
+    audit_gold.add_argument("--manifest", required=True, help="Existing model-ready manifest within the project")
+    audit_gold.add_argument("--json", action="store_true", help="Print the full audit report to stdout")
+    audit_gold.set_defaults(func=run_audit_gold)
 
     train = commands.add_parser("train", help="Run one independently locked model job")
     train.add_argument("model", choices=["xgboost", "cnn_bilstm"])

@@ -66,3 +66,30 @@ def run_audit_candidate_data(args: argparse.Namespace) -> None:
     )
     print(f"Admission status: {result.status}")
     print(f"Candidate manifest: {result.manifest_path}")
+
+
+def run_audit_gold(args: argparse.Namespace) -> None:
+    """Compare already-built exports without writing a report file or training."""
+    import csv
+    import json
+
+    from solar_forecast.settings import PROJECT_ROOT
+    from solar_forecast.datasets.gold_audit import audit_gold_dataset
+
+    try:
+        report = audit_gold_dataset(Path(args.manifest), project_root=PROJECT_ROOT)
+    except (OSError, KeyError, TypeError, ValueError, csv.Error, EOFError) as exc:
+        if args.json:
+            print(json.dumps({"status": "ERROR", "error": str(exc)}, ensure_ascii=False))
+            raise SystemExit(2) from exc
+        raise SystemExit(f"audit-gold: {exc}") from exc
+
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"Gold audit: {report['status']} "
+              f"({report['dataset']['rows']} rows, {len(report['partitions'])} partitions)")
+        for issue in report["issues"]:
+            print(json.dumps(issue, ensure_ascii=False))
+    if report["status"] != "PASS":
+        raise SystemExit(1)
