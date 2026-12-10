@@ -12,7 +12,7 @@ from solar_forecast.collectors import (
     CollectionConfig,
     CollectionService,
 )
-from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_prepare_data
+from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_audit_observed_splits, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
 from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_audit_checkpoint, run_status
@@ -301,6 +301,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     audit_checkpoint.add_argument("--config", required=True, help="Model JSON config within the project")
     audit_checkpoint.set_defaults(func=run_audit_checkpoint)
+
+    audit_splits = commands.add_parser(
+        "audit-observed-splits", help="Count existing observed solar rows at fixed KST cutoffs without training",
+    )
+    audit_splits.add_argument("--data", type=Path, required=True)
+    for flag in ("train", "validation", "calibration", "test"):
+        audit_splits.add_argument(f"--{flag}-end", required=True, help="Inclusive KST hour (no UTC offset)")
+    audit_splits.add_argument("--gap-hours", type=int, required=True)
+    audit_splits.set_defaults(func=run_audit_observed_splits)
 
     train = commands.add_parser("train", help="Run one independently locked model job")
     train.add_argument("model", choices=["xgboost", "cnn_bilstm"])
