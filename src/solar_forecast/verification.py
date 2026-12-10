@@ -78,6 +78,7 @@ class PipelineVerificationService:
         status = "passed"
         error: BaseException | None = None
 
+        prepared = None
         try:
             self._run_step(steps, "collection_manifest", self._inspect_collection_manifest)
             if self.config.collect:
@@ -88,12 +89,12 @@ class PipelineVerificationService:
                     self._inspect_collection_manifest,
                 )
             if self.config.prepare_data:
-                self._run_step(steps, "prepare_data", self._run_prepare_data)
+                prepared = self._run_step(steps, "prepare_data", self._run_prepare_data)
             for model in self.config.train_models:
                 self._run_step(
                     steps,
                     f"train_{model}",
-                    lambda model=model: self._run_train(model),
+                    lambda model=model: self._run_train(model, prepared),
                 )
             if self.config.build_dashboard:
                 self._run_step(steps, "build_dashboard", self._run_dashboard)
@@ -137,7 +138,7 @@ class PipelineVerificationService:
         steps: list[dict[str, Any]],
         name: str,
         action: Callable[[], dict[str, Any]],
-    ) -> None:
+    ) -> dict[str, Any]:
         started = perf_counter()
         error: BaseException | None = None
         details: dict[str, Any]
@@ -158,6 +159,7 @@ class PipelineVerificationService:
         )
         if error is not None:
             raise error
+        return details
 
     def _inspect_collection_manifest(self) -> dict[str, Any]:
         manifest_path = (
@@ -313,10 +315,12 @@ class PipelineVerificationService:
             "warnings": warnings,
         }
 
-    def _run_train(self, model: str) -> dict[str, Any]:
+    def _run_train(
+        self, model: str, prepared: dict[str, Any] | None
+    ) -> dict[str, Any]:
         if model not in {"xgboost", "cnn_bilstm"}:
             raise ValueError(f"Unsupported verification model: {model}")
-        config = self._model_config(model)
+        config = self._model_config(model, prepared)
         run_dir = TrainingService().run(config, smoke=self.config.smoke)
         manifest_path = run_dir / "manifest.json"
         manifest = self._read_json(manifest_path)
@@ -333,6 +337,7 @@ class PipelineVerificationService:
             "run_dir": str(run_dir),
             "manifest_path": str(manifest_path),
             "model": model,
+            "input_dataset": config.values.get("input_dataset"),
             "status": manifest.get("status"),
             "metrics": details.get("metrics", {}),
             "temporal_split": details.get("temporal_split", {}),
@@ -367,7 +372,9 @@ class PipelineVerificationService:
             "warnings": warnings,
         }
 
-    def _model_config(self, model: str) -> ModelJobConfig:
+    def _model_config(
+        self, model: str, prepared: dict[str, Any] | None
+    ) -> ModelJobConfig:
         config_path = self.config.model_config_paths.get(
             model, Path(f"config/models/{model}.json")
         )
@@ -375,6 +382,10 @@ class PipelineVerificationService:
         if config.model != model:
             raise ValueError(f"Config model '{config.model}' does not match '{model}'")
         values = dict(config.values)
+        if prepared is not None:
+            values["input_dataset"] = self._prepared_model_input(
+                model, values.get("input_dataset"), prepared
+            )
         optimizer = dict(values.get("optimizer", {}))
         if self.config.no_optuna:
             optimizer["enabled"] = False
@@ -384,6 +395,34 @@ class PipelineVerificationService:
             optimizer["timeout_seconds"] = self.config.optimizer_timeout_seconds
         values["optimizer"] = optimizer
         return ModelJobConfig(config.model, config.profile, values, config.source)
+
+    def _prepared_model_input(
+        self, model: str, configured_input: str | None, prepared: dict[str, Any]
+    ) -> str:
+        dataset = self._resolve(prepared["model_dataset"]).resolve()
+        partitioned = prepared.get("partitioned_dataset")
+        candidates = {dataset: dataset.is_file}
+        default = dataset
+        if partitioned is not None:
+            default = self._resolve(partitioned).resolve()
+            candidates[default] = default.is_dir
+        selected = default
+        if model in self.config.model_config_paths:
+            selected = self._resolve(configured_input).resolve() if configured_input else default
+            if selected not in candidates:
+                raise ValueError(
+                    f"Configured input_dataset for {model} ({selected}) does not match "
+                    "a dataset from this verification run. Use --skip-prepare to "
+                    "verify a pre-existing dataset."
+                )
+        if not candidates[selected]():
+            raise FileNotFoundError(
+                f"Prepared input_dataset does not exist or has the wrong type: {selected}"
+            )
+        if partitioned is not None and selected == default:
+            if not any(path.is_file() for path in selected.rglob("part.csv.gz")):
+                raise ValueError(f"Prepared input_dataset has no model partitions: {selected}")
+        return str(selected)
 
     def _latest_collection_manifest(self) -> Path | None:
         runs_root = self.project_root / "file" / "raw" / "runs"
