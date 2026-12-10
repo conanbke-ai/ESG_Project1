@@ -61,6 +61,9 @@ def test_verification_service_writes_auditable_report(tmp_path, monkeypatch) -> 
         def run(self):
             model_path = self.output_dir / "model_ready.csv.gz"
             model_path.parent.mkdir(parents=True, exist_ok=True)
+            part = self.output_dir / "model_ready_parts/company=example/year=2025/part.csv.gz"
+            part.parent.mkdir(parents=True)
+            part.touch()
             write_json_atomic(
                 model_path.with_name("model_ready_manifest.json"),
                 {
