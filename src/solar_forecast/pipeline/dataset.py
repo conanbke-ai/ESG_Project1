@@ -196,6 +196,10 @@ class DatasetRepository:
         raise FileNotFoundError(f"Training dataset or partition directory does not exist: {source}")
 
 
+    # Same discovery contract for training and read-only inventory checks.
+    training_files = _training_files
+
+
 def load_dataset(data_path: Optional[Path], input_dir: Path) -> tuple[Path, pd.DataFrame]:
     """Compatibility facade around DatasetRepository."""
     return DatasetRepository(Path(input_dir)).load(data_path)
