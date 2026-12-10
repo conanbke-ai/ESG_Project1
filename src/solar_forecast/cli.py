@@ -15,7 +15,7 @@ from solar_forecast.collectors import (
 from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_audit_observed_splits, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
-from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_audit_checkpoint, run_status
+from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_audit_checkpoint, run_status, run_storage_layout
 from solar_forecast.jobs.contracts import list_job_contracts
 from solar_forecast.jobs.training import TrainingService
 from solar_forecast.notification_commands import run_notify_anomalies
@@ -417,6 +417,13 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[contract.job_id for contract in list_job_contracts()],
     )
     job_contract.set_defaults(func=_run_job_contract)
+
+    storage_layout = commands.add_parser(
+        "storage-layout", help="Describe default storage paths without reading data"
+    )
+    storage_layout.add_argument("--path", help="Classify a path under the project root")
+    storage_layout.add_argument("--json", action="store_true", help="Print the catalog as JSON")
+    storage_layout.set_defaults(func=partial(run_storage_layout, project_root=PROJECT_ROOT))
 
     evaluate_features = commands.add_parser(
         "evaluate-features",

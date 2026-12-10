@@ -46,3 +46,24 @@ def run_audit_checkpoint(args: argparse.Namespace) -> None:
         print(json.dumps({"checkpoint_status": "ERROR", "error": str(exc)}, ensure_ascii=False))
         raise SystemExit(2) from exc
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+def run_storage_layout(args: argparse.Namespace, *, project_root: Path) -> None:
+    """Describe default paths without accessing data or artifacts."""
+    from solar_forecast.jobs.storage_layout import build_storage_layout_catalog
+
+    try:
+        result = build_storage_layout_catalog(project_root, args.path)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise SystemExit(f"storage-layout: {exc}") from exc
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
+    print("Default storage layout (read-only; no integrity/admission checks)")
+    query = result["query"]
+    if query is not None:
+        location = query["location"]
+        classification = location["storage_id"] if location else query["classification"]
+        print(f"{query['path']}: {classification}")
+        return
+    for location in result["locations"]:
+        print(f"- {location['path']} [{location['layer']}; {location['owner']}]")
