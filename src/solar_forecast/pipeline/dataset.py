@@ -90,6 +90,7 @@ class DatasetRepository:
         truthy_filter: str | None = None,
         row_limit: int | None = None,
         policy: DatasetLoadPolicy | None = None,
+        timestamp_upper_bound: tuple[str, str] | None = None,
     ) -> tuple[Path, pd.DataFrame, DatasetLoadReport]:
         """Read only model columns and push row filters into bounded CSV chunks."""
 
@@ -100,6 +101,14 @@ class DatasetRepository:
         filter_columns = list((equals_filters or {}).keys())
         if truthy_filter:
             filter_columns.append(truthy_filter)
+        cutoff = None
+        cutoff_column = None
+        if timestamp_upper_bound is not None:
+            cutoff_column, upper = timestamp_upper_bound
+            cutoff = pd.Timestamp(upper)
+            if pd.isna(cutoff) or cutoff.tzinfo is not None:
+                raise ValueError("Timestamp cutoff requires a valid timezone-naive local upper bound")
+            filter_columns.append(cutoff_column)
         usecols = list(dict.fromkeys([*requested, *filter_columns]))
         parts: list[pd.DataFrame] = []
         scanned_rows = 0
@@ -114,6 +123,15 @@ class DatasetRepository:
             ):
                 scanned_rows += len(chunk)
                 mask = pd.Series(True, index=chunk.index)
+                if cutoff_column is not None:
+                    # Do not shift aware values or allow date parsing to silently guess mixed zones.
+                    raw = chunk[cutoff_column].astype("string")
+                    if not raw.str.fullmatch(
+                        r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)?", na=False,
+                    ).all():
+                        raise ValueError("Timestamp cutoff requires valid timezone-naive local timestamps")
+                    timestamps = pd.to_datetime(raw, format="mixed", errors="raise")
+                    mask &= timestamps.le(cutoff)
                 for column, value in (equals_filters or {}).items():
                     mask &= chunk[column].astype(str).eq(str(value))
                 if truthy_filter:
