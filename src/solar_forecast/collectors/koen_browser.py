@@ -10,6 +10,7 @@ import time
 from solar_forecast.artifacts.manifest import sha256_file
 
 from .contracts import MonthlyCollectionOutcome
+from .koen_dates import KoenDateEvidence, inspect_requested_month
 from .naming import build_solar_download_filename
 
 
@@ -27,10 +28,20 @@ class KoenOriginalConflict(RuntimeError):
         self.preserved_sha256 = preserved_sha256
 
 
+class KoenUnverifiedMonth(RuntimeError):
+    """The downloaded bytes do not establish the requested month."""
+
+    def __init__(self, year: int, month: int, evidence: KoenDateEvidence, path: Path, digest: str):
+        super().__init__(f"KOEN {year:04d}-{month:02d}: {evidence.issue}; original held at {path}")
+        self.evidence = evidence
+        self.path = path
+        self.digest = digest
+
+
 @dataclass(frozen=True)
 class YearDownloadResult:
     months: tuple[MonthlyCollectionOutcome, ...]
-    stopped_by: KoenOriginalConflict | OSError | None = None
+    stopped_by: KoenOriginalConflict | KoenUnverifiedMonth | OSError | None = None
 
     @property
     def files(self) -> list[Path]:
@@ -71,7 +82,7 @@ class KoenBrowserDownloader:
         year_dir.mkdir(parents=True, exist_ok=True)
         driver = self._build_driver()
         outcomes: list[MonthlyCollectionOutcome] = []
-        stopped_by: KoenOriginalConflict | OSError | None = None
+        stopped_by: KoenOriginalConflict | KoenUnverifiedMonth | OSError | None = None
         try:
             self._open(driver)
             for month in range(start_month, end_month + 1):
@@ -86,6 +97,13 @@ class KoenBrowserDownloader:
                         year, month, "conflict", path=exc.archived,
                         preserved_path=exc.preserved, preserved_sha256=exc.preserved_sha256,
                         archived_sha256=exc.archived_sha256, error=str(exc),
+                    ))
+                except KoenUnverifiedMonth as exc:
+                    stopped_by = exc
+                    outcomes.append(MonthlyCollectionOutcome(
+                        year, month, "scope_unverified", preserved_path=exc.path,
+                        preserved_sha256=exc.digest, error=str(exc), scope_issue=exc.evidence.issue,
+                        observed_start=exc.evidence.observed_start, observed_end=exc.evidence.observed_end,
                     ))
                 except OSError as exc:
                     stopped_by = exc
@@ -145,8 +163,25 @@ class KoenBrowserDownloader:
             # An archive write failure is not a browser retry. Leave the new
             # bytes recoverable and report the failure to the caller.
             if downloaded is not None:
+                evidence = inspect_requested_month(downloaded, year, month)
+                if evidence.issue is not None:
+                    self._hold_unverified_month(downloaded, destination, year, month, evidence)
                 return self._move_original(downloaded, destination)
         return None
+
+    def _hold_unverified_month(
+        self, source: Path, destination: Path, year: int, month: int, evidence: KoenDateEvidence,
+    ) -> None:
+        digest = sha256_file(source)
+        held = destination.with_suffix(f".scope.{digest}.csv.pending")
+        try:
+            os.link(source, held)
+        except FileExistsError:
+            if sha256_file(held) != digest:
+                # Preserve the incoming file and fail closed if the hold path is damaged.
+                raise OSError(f"KOEN scope hold has different bytes: {held}; incoming retained at {source}")
+        source.unlink()
+        raise KoenUnverifiedMonth(year, month, evidence, held, digest)
 
     def _wait_for_csv(self, before: set[Path], timeout: int = 30) -> Path | None:
         deadline = time.time() + timeout
