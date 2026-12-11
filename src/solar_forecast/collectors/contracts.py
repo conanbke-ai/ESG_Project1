@@ -31,12 +31,15 @@ class NormalizationOutcome:
 class MonthlyCollectionOutcome:
     year: int
     month: int
-    status: Literal["received", "no_export", "conflict", "failed", "not_attempted"]
+    status: Literal["received", "no_export", "conflict", "scope_unverified", "failed", "not_attempted"]
     path: Path | None = None
     preserved_path: Path | None = None
     preserved_sha256: str | None = None
     archived_sha256: str | None = None
     error: str | None = None
+    scope_issue: str | None = None
+    observed_start: str | None = None
+    observed_end: str | None = None
 
     def as_dict(self) -> dict[str, str | int | None]:
         return {
@@ -45,6 +48,8 @@ class MonthlyCollectionOutcome:
             "preserved_path": str(self.preserved_path) if self.preserved_path is not None else None,
             "preserved_sha256": self.preserved_sha256, "archived_sha256": self.archived_sha256,
             "error": self.error,
+            **({"scope_issue": self.scope_issue, "observed_start": self.observed_start,
+                "observed_end": self.observed_end} if self.scope_issue is not None else {}),
         }
 
 

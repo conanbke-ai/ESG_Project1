@@ -25,8 +25,8 @@ class KoenOriginalRetryTest(unittest.TestCase):
         )
         self.destination.parent.mkdir()
         self.incoming = self.downloader.output_root / 'provider.csv'
-        self.old = '발전구분,호기\n'.encode('cp949')
-        self.new = '발전구분,호기\n해창만,1\n'.encode('cp949')
+        self.old = '발전구분,호기,일자\n해창만,1,2026-11-01\n'.encode('cp949')
+        self.new = '발전구분,호기,일자\n해창만,2,2026-11-01\n'.encode('cp949')
 
     def download(self, payload, downloader=None):
         downloader = downloader or self.downloader
@@ -55,7 +55,7 @@ class KoenOriginalRetryTest(unittest.TestCase):
         self.assertEqual(list(self.destination.parent.iterdir()), [self.destination])
         self.assertFalse(self.incoming.exists())
 
-    def test_header_only_then_rows_preserves_both_and_reports_conflict(self):
+    def test_changed_same_month_rows_preserve_both_and_report_conflict(self):
         self.download(self.old)
         for _ in range(2):
             with self.assertRaisesRegex(RuntimeError, 'KOEN.*different'):
