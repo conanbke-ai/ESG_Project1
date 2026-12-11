@@ -12,6 +12,7 @@ from solar_forecast.collectors import (
     CollectionConfig,
     CollectionService,
 )
+from solar_forecast.collectors.contracts import INCOMPLETE_COLLECTION_STATUSES
 from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_audit_observed_splits, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
@@ -101,7 +102,7 @@ def _run_collect(args: argparse.Namespace) -> None:
     results = CollectionService(config).run()
     for result in results:
         print(f"{result.source}: {result.status} ({len(result.files)} files, {result.rows} rows) {result.message}")
-    if any(result.status in {"failed", "configuration_required", "unsupported"} for result in results):
+    if any(result.status in INCOMPLETE_COLLECTION_STATUSES for result in results):
         raise SystemExit(1)
 
 

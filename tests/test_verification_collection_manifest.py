@@ -81,17 +81,18 @@ def test_without_collection_explicit_manifest_retains_status_and_scope(tmp_path,
 
 
 @pytest.mark.parametrize("allowed", [True, False])
-def test_actual_current_failure_is_not_hidden_by_historical_success(tmp_path, fake_collector, allowed):
+@pytest.mark.parametrize("status", ["failed", "partial"])
+def test_actual_current_failure_is_not_hidden_by_historical_success(tmp_path, fake_collector, allowed, status):
     _evidence(tmp_path / "history.json", "old-A", "downloaded")
-    fake_collector["status"] = "failed"
+    fake_collector["status"] = status
     opts = dict(collect=True, collection_config=_collection(tmp_path), collection_manifest=Path("history.json"),
                 allow_collection_failures=allowed)
     if allowed:
         result = _verify(tmp_path, **opts)
         assert result.status == "passed_with_warnings"
-        assert result.steps[-1]["details"]["sources"][0]["status"] == "failed"
+        assert result.steps[-1]["details"]["sources"][0]["status"] == status
     else:
-        with pytest.raises(RuntimeError, match="Official collection failed: synthetic:failed"):
+        with pytest.raises(RuntimeError, match=f"Official collection failed: synthetic:{status}"):
             _verify(tmp_path, **opts)
 
 

@@ -16,10 +16,9 @@ from solar_forecast.jobs.contracts import (
 from solar_forecast.jobs.training import TrainingService
 from solar_forecast.preparation import DataPreparationService
 from solar_forecast.reporting import DashboardBuilder
+from solar_forecast.collectors.contracts import INCOMPLETE_COLLECTION_STATUSES
 from solar_forecast.settings import ModelJobConfig, PROJECT_ROOT, load_model_config
 
-
-TERMINAL_COLLECTION_FAILURES = {"failed", "configuration_required", "unsupported"}
 
 
 @dataclass(frozen=True)
@@ -200,7 +199,7 @@ class PipelineVerificationService:
         failures = [
             row
             for row in results
-            if str(row.get("status")) in TERMINAL_COLLECTION_FAILURES
+            if str(row.get("status")) in INCOMPLETE_COLLECTION_STATUSES
         ]
         return {
             **({"scope": "current"} if current_path is not None else {}),
@@ -219,7 +218,7 @@ class PipelineVerificationService:
             ],
             "file_artifacts": len(file_artifacts),
             "warnings": [
-                "Collection manifest contains failed or unsupported sources: "
+                "Collection manifest contains incomplete sources: "
                 + ", ".join(str(row.get("source")) for row in failures)
             ]
             if failures
@@ -234,7 +233,7 @@ class PipelineVerificationService:
         failures = [
             result
             for result in results
-            if result.status in TERMINAL_COLLECTION_FAILURES
+            if result.status in INCOMPLETE_COLLECTION_STATUSES
         ]
         if failures and not self.config.allow_collection_failures:
             failed = ", ".join(f"{item.source}:{item.status}" for item in failures)

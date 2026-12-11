@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import calendar
+from dataclasses import dataclass
 from datetime import date
 import os
 from pathlib import Path
@@ -8,11 +9,32 @@ import time
 
 from solar_forecast.artifacts.manifest import sha256_file
 
+from .contracts import MonthlyCollectionOutcome
 from .naming import build_solar_download_filename
 
 
 class KoenOriginalConflict(RuntimeError):
     """A new export differs from the original already archived for this name."""
+
+    def __init__(
+        self, message: str, *, archived: Path, archived_sha256: str,
+        preserved: Path, preserved_sha256: str,
+    ):
+        super().__init__(message)
+        self.archived = archived
+        self.archived_sha256 = archived_sha256
+        self.preserved = preserved
+        self.preserved_sha256 = preserved_sha256
+
+
+@dataclass(frozen=True)
+class YearDownloadResult:
+    months: tuple[MonthlyCollectionOutcome, ...]
+    stopped_by: KoenOriginalConflict | OSError | None = None
+
+    @property
+    def files(self) -> list[Path]:
+        return [m.path for m in self.months if m.status == "received" and m.path is not None]
 
 
 class KoenBrowserDownloader:
@@ -34,22 +56,47 @@ class KoenBrowserDownloader:
     def download_year(
         self, year: int, *, start_month: int = 1, end_month: int = 12, max_retry: int = 3
     ) -> list[Path]:
+        result = self.download_year_result(year, start_month=start_month, end_month=end_month, max_retry=max_retry)
+        if result.stopped_by is not None:
+            raise result.stopped_by
+        return result.files
+
+    def download_year_result(
+        self, year: int, *, start_month: int = 1, end_month: int = 12, max_retry: int = 3,
+    ) -> YearDownloadResult:
         if not 1 <= start_month <= end_month <= 12:
             raise ValueError("months must satisfy 1 <= start_month <= end_month <= 12")
         self.output_root.mkdir(parents=True, exist_ok=True)
         year_dir = self.output_root / str(year)
         year_dir.mkdir(parents=True, exist_ok=True)
         driver = self._build_driver()
-        outputs: list[Path] = []
+        outcomes: list[MonthlyCollectionOutcome] = []
+        stopped_by: KoenOriginalConflict | OSError | None = None
         try:
             self._open(driver)
             for month in range(start_month, end_month + 1):
-                output = self._download_month(driver, year_dir, year, month, max_retry)
-                if output is not None:
-                    outputs.append(output)
+                if stopped_by is not None:
+                    outcomes.append(MonthlyCollectionOutcome(year, month, "not_attempted"))
+                    continue
+                try:
+                    output = self._download_month(driver, year_dir, year, month, max_retry)
+                except KoenOriginalConflict as exc:
+                    stopped_by = exc
+                    outcomes.append(MonthlyCollectionOutcome(
+                        year, month, "conflict", path=exc.archived,
+                        preserved_path=exc.preserved, preserved_sha256=exc.preserved_sha256,
+                        archived_sha256=exc.archived_sha256, error=str(exc),
+                    ))
+                except OSError as exc:
+                    stopped_by = exc
+                    outcomes.append(MonthlyCollectionOutcome(year, month, "failed", error=str(exc)))
+                else:
+                    outcomes.append(MonthlyCollectionOutcome(
+                        year, month, "received" if output is not None else "no_export", path=output,
+                    ))
         finally:
             driver.quit()
-        return outputs
+        return YearDownloadResult(tuple(outcomes), stopped_by)
 
     def _build_driver(self):
         from selenium import webdriver
@@ -124,7 +171,8 @@ class KoenBrowserDownloader:
             os.link(source, destination)
         except FileExistsError:
             incoming_hash = sha256_file(source)
-            if sha256_file(destination) != incoming_hash:
+            archived_hash = sha256_file(destination)
+            if archived_hash != incoming_hash:
                 # Keep distinct bytes beside the original, but outside the
                 # *.csv scans used by the standardizer and admission pipeline.
                 pending = destination.with_suffix(f".{incoming_hash}.csv.pending")
@@ -134,12 +182,16 @@ class KoenBrowserDownloader:
                     if sha256_file(pending) != incoming_hash:
                         raise KoenOriginalConflict(
                             f"KOEN pending export has different bytes: {pending}; "
-                            f"incoming export retained at {source}"
+                            f"incoming export retained at {source}",
+                            archived=destination, archived_sha256=archived_hash,
+                            preserved=source, preserved_sha256=incoming_hash,
                         )
                 source.unlink()
                 raise KoenOriginalConflict(
                     f"KOEN export has different bytes for {destination}; "
-                    f"new original retained for review at {pending}"
+                    f"new original retained for review at {pending}",
+                    archived=destination, archived_sha256=archived_hash,
+                    preserved=pending, preserved_sha256=incoming_hash,
                 )
         source.unlink()
         return destination

@@ -8,6 +8,7 @@ import requests
 
 from .base import CollectionResult
 from .config import CollectionConfig
+from .contracts import MonthlyCollectionOutcome, NormalizationOutcome
 from .naming import build_solar_download_filename
 
 
@@ -214,22 +215,45 @@ class KoenHomepageCollector:
             overwrite=self.config.overwrite,
         )
         files: list[Path] = []
+        months: list[MonthlyCollectionOutcome] = []
+        stopped = False
         for year in years:
             start_month = self.config.start_date.month if year == self.config.start_date.year else 1
             end_month = self.config.end_date.month if year == self.config.end_date.year else 12
-            files.extend(downloader.download_year(year, start_month=start_month, end_month=end_month))
+            if stopped:
+                months.extend(MonthlyCollectionOutcome(year, month, "not_attempted")
+                              for month in range(start_month, end_month + 1))
+                continue
+            annual = downloader.download_year_result(year, start_month=start_month, end_month=end_month)
+            months.extend(annual.months)
+            files.extend(annual.files)
+            stopped = annual.stopped_by is not None
         normalized_files: list[Path] = []
+        outcomes: list[NormalizationOutcome] = []
         normalizer = KoenGenerationNormalizer()
         for source in files:
-            destination = (
-                self.config.standardized_output_dir
-                / self.name
-                / f"{source.stem}_표준화.csv"
-            )
-            normalized_files.append(normalizer.write(source, destination))
+            destination = self.config.standardized_output_dir / self.name / f"{source.stem}_표준화.csv"
+            try:
+                output = normalizer.write(source, destination)
+                rows = _csv_data_rows(output)
+            except (ValueError, OSError) as exc:
+                outcomes.append(NormalizationOutcome(source, "failed", error=str(exc)))
+                continue
+            normalized_files.append(output)
+            outcomes.append(NormalizationOutcome(source, "completed" if rows else "empty", rows, output))
+        total_rows = sum(outcome.rows for outcome in outcomes)
+        missing_months = sum(item.status != "received" for item in months)
+        if not total_rows:
+            status = "failed"
+        elif missing_months or any(item.status != "completed" for item in outcomes):
+            status = "partial"
+        else:
+            status = "downloaded"
+        message = (
+            f"KOEN requested {len(months)} month(s); received {len(files)} file(s); "
+            f"missing {missing_months}; normalized {sum(item.status == 'completed' for item in outcomes)}"
+        )
         return CollectionResult(
-            self.name,
-            "downloaded",
-            [*files, *normalized_files],
-            rows=sum(_csv_data_rows(path) for path in normalized_files),
+            self.name, status, [*files, *normalized_files], rows=total_rows,
+            message=message, normalization=tuple(outcomes), monthly_collection=tuple(months),
         )
