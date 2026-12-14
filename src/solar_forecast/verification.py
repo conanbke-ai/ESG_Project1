@@ -9,6 +9,7 @@ from typing import Any, Callable
 
 from solar_forecast.artifacts.manifest import write_json_atomic
 from solar_forecast.collectors import CollectionConfig, CollectionService
+from solar_forecast.infrastructure.project_paths import DASHBOARD_ROOT, VERIFICATION_ROOT
 from solar_forecast.jobs.contracts import (
     E2E_VERIFICATION_MANIFEST_CONTRACT,
     JOB_CONTRACT_SCHEMA_VERSION,
@@ -26,7 +27,7 @@ class VerificationConfig:
     """Runtime contract for a bounded end-to-end pipeline verification."""
 
     project_root: Path = PROJECT_ROOT
-    report_root: Path = Path("artifacts/verification/e2e")
+    report_root: Path = VERIFICATION_ROOT
     collect: bool = False
     collection_config: CollectionConfig | None = None
     collection_manifest: Path | None = None
@@ -44,7 +45,7 @@ class VerificationConfig:
     max_trials: int | None = None
     optimizer_timeout_seconds: int | None = None
     build_dashboard: bool = True
-    dashboard_output_dir: Path = Path("dashboard")
+    dashboard_output_dir: Path = DASHBOARD_ROOT
 
 
 @dataclass(frozen=True)

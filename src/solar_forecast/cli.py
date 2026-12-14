@@ -16,6 +16,7 @@ from solar_forecast.collectors.contracts import INCOMPLETE_COLLECTION_STATUSES
 from solar_forecast.dataset_commands import run_audit_candidate_data, run_audit_gold, run_audit_observed_splits, run_prepare_data
 from solar_forecast.ensemble.service import HybridExperiment
 from solar_forecast.evaluation import FeatureAblationService
+from solar_forecast.infrastructure.project_paths import DASHBOARD_ROOT, VERIFICATION_ROOT
 from solar_forecast.job_commands import _run_job_contract, _run_jobs, run_audit_checkpoint, run_status, run_storage_layout
 from solar_forecast.jobs.contracts import list_job_contracts
 from solar_forecast.jobs.training import TrainingService
@@ -391,8 +392,8 @@ def build_parser() -> argparse.ArgumentParser:
     verify_e2e.add_argument("--max-trials", type=int)
     verify_e2e.add_argument("--optimizer-timeout-seconds", type=int)
     verify_e2e.add_argument("--skip-dashboard", action="store_true")
-    verify_e2e.add_argument("--dashboard-output-dir", default="dashboard")
-    verify_e2e.add_argument("--report-root", default="artifacts/verification/e2e")
+    verify_e2e.add_argument("--dashboard-output-dir", default=DASHBOARD_ROOT.as_posix())
+    verify_e2e.add_argument("--report-root", default=VERIFICATION_ROOT.as_posix())
     verify_e2e.set_defaults(func=run_verify_e2e)
 
     status = commands.add_parser("status", help="Show the active training job")
@@ -471,7 +472,7 @@ def build_parser() -> argparse.ArgumentParser:
         "build-dashboard",
         help="Refresh dashboard data from current registry, quality, and model manifests",
     )
-    dashboard.add_argument("--output-dir", default="dashboard")
+    dashboard.add_argument("--output-dir", default=DASHBOARD_ROOT.as_posix())
     dashboard.set_defaults(func=_run_build_dashboard)
 
     prepare_boundaries = commands.add_parser(
@@ -501,7 +502,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve_dashboard.add_argument("--host", default="127.0.0.1")
     serve_dashboard.add_argument("--port", type=int, default=5500)
-    serve_dashboard.add_argument("--output-dir", default="dashboard")
+    serve_dashboard.add_argument("--output-dir", default=DASHBOARD_ROOT.as_posix())
     serve_dashboard.add_argument(
         "--no-refresh",
         action="store_true",

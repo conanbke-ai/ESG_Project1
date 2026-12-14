@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from solar_forecast.infrastructure.project_paths import DASHBOARD_ROOT, VERIFICATION_ROOT
 from solar_forecast.jobs.contracts import MODEL_READY_MANIFEST_CONTRACT, get_job_contract, list_job_contracts
 
 
@@ -72,8 +73,8 @@ def list_storage_locations() -> tuple[StorageLocation, ...]:
         _location("artifacts", "artifacts", "directory", layer.ARTIFACTS, "jobs", "retain run provenance; catalog grants no write/delete authority"),
         _location("model_runs", "artifacts/models", "directory", layer.ARTIFACTS, "models", "preserve completed packages/metrics and manifest identity"),
         _location("checkpoints", "artifacts/checkpoints", "directory", layer.ARTIFACTS, "models.shared", "existing checkpoint fingerprint/resume lifecycle only"),
-        _location("verification", "artifacts/verification/e2e", "directory", layer.ARTIFACTS, "jobs", "verification report does not imply formal model performance PASS"),
-        _location("dashboard", "dashboard", "directory", layer.REPORTING, "reporting", "published projection; never a source-of-truth training dataset"),
+        _location("verification", VERIFICATION_ROOT, "directory", layer.ARTIFACTS, "jobs", "verification report does not imply formal model performance PASS"),
+        _location("dashboard", DASHBOARD_ROOT, "directory", layer.REPORTING, "reporting", "published projection; never a source-of-truth training dataset"),
         _location("source", "src", "directory", layer.SOURCE, "package", "no runtime artifacts inside source"),
         _location("config", "config", "directory", layer.CONFIG, "configuration", "preserve persisted model/feature settings and secret exclusions"),
     )
