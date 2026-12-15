@@ -19,7 +19,7 @@ from typing import Any, Iterable
 
 import pandas as pd
 
-from solar_forecast.collectors.normalization import read_csv_with_fallback
+from solar_forecast.infrastructure.csv_reader import read_csv_with_fallback
 
 
 MODEL_LABELS = {
