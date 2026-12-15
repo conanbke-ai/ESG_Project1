@@ -7,7 +7,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Sequence
 
-from solar_forecast.cli_arguments import csv_list as _csv_list
+from solar_forecast.cli_arguments import (
+    add_sequence_arguments as _add_sequence_options,
+    build_sequence_config as _sequence,
+    csv_list as _csv_list,
+)
 from solar_forecast.collectors import (
     CollectionConfig,
     CollectionService,
@@ -23,38 +27,6 @@ from solar_forecast.jobs.training import TrainingService
 from solar_forecast.notification_commands import run_notify_anomalies
 from solar_forecast.settings import ModelJobConfig, PROJECT_ROOT, load_model_config
 from solar_forecast.verification_commands import run_verify_e2e
-
-
-def _sequence(args: argparse.Namespace):
-    from solar_forecast.models.cnn.config import SequenceConfig
-
-    return SequenceConfig(
-        sequence_length=args.sequence_length,
-        test_size=args.test_size,
-        val_size=args.val_size,
-        calibration_size=args.calibration_size,
-        purge_gap_hours=args.purge_gap_hours,
-        batch_size=args.batch_size,
-        shuffle=not args.no_shuffle,
-        append_missing_indicators=not args.no_missing_indicators,
-        num_workers=args.num_workers,
-    )
-
-
-def _add_sequence_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--sequence-length", type=int, default=24)
-    parser.add_argument("--test-size", type=float, default=0.15)
-    parser.add_argument("--val-size", type=float, default=0.15)
-    parser.add_argument("--calibration-size", type=float, default=0.10)
-    parser.add_argument("--purge-gap-hours", type=int, default=0)
-    parser.add_argument("--batch-size", type=int, default=64)
-    parser.add_argument(
-        "--no-shuffle",
-        action="store_true",
-        help="Disable Train batch shuffling; temporal split membership is never shuffled",
-    )
-    parser.add_argument("--no-missing-indicators", action="store_true")
-    parser.add_argument("--num-workers", type=int, default=0)
 
 
 def _run_pipeline(args: argparse.Namespace) -> None:
