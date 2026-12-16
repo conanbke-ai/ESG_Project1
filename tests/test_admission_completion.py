@@ -15,10 +15,15 @@ from solar_forecast.datasets.generation_contract import GENERATION_COLUMNS
 from solar_forecast.datasets.generation_revision_admission import (
     GenerationArtifactPair, bind_generation_revision_admission,
 )
-from solar_forecast.datasets.generation_revisions import GenerationRevision, select_generation_revision
+from solar_forecast.datasets.generation_revisions import (
+    GenerationObservationKey, GenerationRevision, select_generation_revision,
+)
 
 
 COMPLETED = datetime(2026, 1, 1, 0, tzinfo=timezone.utc)
+APPROVED = {
+    GenerationObservationKey(datetime(2025, 12, 30, 10), "synthetic", "plant", "solar"): "synthetic:plant",
+}
 
 
 @pytest.fixture
@@ -74,15 +79,26 @@ def test_successful_saved_admission_produces_one_reusable_completion(fixture):
         service, pair, normalization=normalization, file_artifacts=artifacts, event_dir=events, clock=do_not_retime,
     )
     assert repeated == completion and item.read_bytes() == first_bytes
-    revision = GenerationRevision("synthetic", "synthetic:plant", datetime(2025, 12, 30, 10), 1.0, None)
+    revision = GenerationRevision(
+        "synthetic", "synthetic:plant", datetime(2025, 12, 30, 10), 1.0, None,
+        company="synthetic", plant="plant", energy_source="solar",
+    )
     bound = bind_generation_revision_admission(
         revision, pair, normalization=normalization, file_artifacts=artifacts,
         admission=plain_record, completions=[completion],
         admission_manifest_bytes=read_archived_admission_manifest(events, completion.admission_manifest_sha256),
     )
     assert bound.rejection_reason is None
-    assert select_generation_revision([bound.revision], forecast_cutoff=COMPLETED).revision is None
-    selected = select_generation_revision([bound.revision], forecast_cutoff=COMPLETED + timedelta(minutes=1))
+    assert select_generation_revision(
+        [bound.revision],
+        approved_observations=APPROVED,
+        forecast_cutoff=COMPLETED,
+    ).revision is None
+    selected = select_generation_revision(
+        [bound.revision],
+        approved_observations=APPROVED,
+        forecast_cutoff=COMPLETED + timedelta(minutes=1),
+    )
     assert selected.revision.generation_mwh == 1.0
 
 
@@ -149,7 +165,10 @@ def _emit(fixture, when):
 
 def _bind(fixture, event, record, manifest):
     _, pair, normalization, artifacts, _ = fixture
-    revision = GenerationRevision("synthetic", "synthetic:plant", datetime(2025, 12, 30, 10), 1.0, None)
+    revision = GenerationRevision(
+        "synthetic", "synthetic:plant", datetime(2025, 12, 30, 10), 1.0, None,
+        company="synthetic", plant="plant", energy_source="solar",
+    )
     return bind_generation_revision_admission(
         revision, pair, normalization=normalization, file_artifacts=artifacts,
         admission=record, completions=[event], admission_manifest_bytes=manifest,
@@ -185,7 +204,7 @@ def test_immutable_body_original_approval_survives_manifest_replacement(fixture,
     accepted = _bind(fixture, event, original_row, original)
     assert accepted.rejection_reason is None
     selection = select_generation_revision(
-        [accepted.revision], forecast_cutoff=COMPLETED + timedelta(hours=4),
+        [accepted.revision], approved_observations=APPROVED, forecast_cutoff=COMPLETED + timedelta(hours=4),
     )
     assert selection.revision.validated_and_admitted_at == first
     cross_bound = _bind(fixture, event, latest_row, latest)

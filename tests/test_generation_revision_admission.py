@@ -11,11 +11,17 @@ from solar_forecast.datasets.generation_revision_admission import (
     GenerationArtifactPair,
     bind_generation_revision_admission,
 )
-from solar_forecast.datasets.generation_revisions import GenerationRevision, select_generation_revision
+from solar_forecast.datasets.generation_revisions import (
+    GenerationObservationKey, GenerationRevision, select_generation_revision,
+)
 
 
 FIRST = datetime(2025, 1, 2, tzinfo=timezone.utc)
 LATER = FIRST + timedelta(days=1)
+APPROVED = {
+    GenerationObservationKey(datetime(2025, 1, 1, 10), "synthetic", "plant", "solar"): "synthetic:plant",
+    GenerationObservationKey(datetime(2025, 1, 1, 10), "synthetic", "other", "solar"): "synthetic:other",
+}
 
 
 def evidence(value, completed_at):
@@ -31,6 +37,7 @@ def evidence(value, completed_at):
     return {
         "revision": GenerationRevision(
             f"edition-{value}", "synthetic:plant", datetime(2025, 1, 1, 10), value, None,
+            company="synthetic", plant="plant", energy_source="solar",
         ),
         "pair": pair,
         "normalization": {"status": "completed", "source": pair.original_path, "destination": pair.silver_path},
@@ -54,8 +61,16 @@ def test_completion_binds_the_two_editions_to_the_same_as_of_selection():
     assert new.download_completed_observed_at_utc == LATER - timedelta(hours=1)
     candidates = [new.revision, old.revision]
 
-    before = select_generation_revision(candidates, forecast_cutoff=LATER - timedelta(minutes=5))
-    after = select_generation_revision(candidates, forecast_cutoff=LATER + timedelta(minutes=5))
+    before = select_generation_revision(
+        candidates,
+        approved_observations=APPROVED,
+        forecast_cutoff=LATER - timedelta(minutes=5),
+    )
+    after = select_generation_revision(
+        candidates,
+        approved_observations=APPROVED,
+        forecast_cutoff=LATER + timedelta(minutes=5),
+    )
 
     assert before.revision.generation_mwh == 1.0
     assert after.revision.generation_mwh == 2.0
@@ -110,7 +125,7 @@ def test_unconfirmed_revision_never_passes_time_to_selection(failure, reason):
     assert bound.revision.validated_and_admitted_at is None
     result = select_generation_revision(
         [bound.revision, bind_generation_revision_admission(**previous).revision],
-        forecast_cutoff=LATER + timedelta(days=1),
+        approved_observations=APPROVED, forecast_cutoff=LATER + timedelta(days=1),
     )
     assert result.revision.generation_mwh == 1.0
     assert result.missing_validation_admission_time == ("edition-2.0",)
@@ -125,7 +140,7 @@ def test_conflicting_completion_times_quarantine_only_that_edition(reverse):
     new = evidence(2.0, late)
     new["download_observation"] = None
     other = evidence(3.0, FIRST)
-    other["revision"] = replace(other["revision"], plant_id="synthetic:other")
+    other["revision"] = replace(other["revision"], plant_id="synthetic:other", plant="other")
     late_event, = new["completions"]
     early_event = replace(
         late_event,
@@ -133,10 +148,18 @@ def test_conflicting_completion_times_quarantine_only_that_edition(reverse):
     )
     unambiguous = bind_generation_revision_admission(**new)
     assert unambiguous.rejection_reason is None
-    assert select_generation_revision([unambiguous.revision], forecast_cutoff=cutoff).revision is None
+    assert select_generation_revision(
+        [unambiguous.revision],
+        approved_observations=APPROVED,
+        forecast_cutoff=cutoff,
+    ).revision is None
 
     early_only = bind_generation_revision_admission(**{**new, "completions": (early_event,)})
-    premature = select_generation_revision([early_only.revision], forecast_cutoff=cutoff)
+    premature = select_generation_revision(
+        [early_only.revision],
+        approved_observations=APPROVED,
+        forecast_cutoff=cutoff,
+    )
     assert premature.revision.generation_mwh == 2.0
 
     events = (*old["completions"], early_event, late_event, *other["completions"])
@@ -148,13 +171,17 @@ def test_conflicting_completion_times_quarantine_only_that_edition(reverse):
     assert checked.revision.validated_and_admitted_at is None
 
     previous = bind_generation_revision_admission(**old)
-    selected = select_generation_revision([checked.revision, previous.revision], forecast_cutoff=cutoff)
+    selected = select_generation_revision(
+        [checked.revision, previous.revision],
+        approved_observations=APPROVED,
+        forecast_cutoff=cutoff,
+    )
     assert selected.revision.generation_mwh == 1.0
     assert selected.missing_validation_admission_time == ("edition-2.0",)
     unrelated = bind_generation_revision_admission(**other)
     assert unrelated.rejection_reason is None
     assert select_generation_revision(
-        [unrelated.revision], forecast_cutoff=cutoff,
+        [unrelated.revision], approved_observations=APPROVED, forecast_cutoff=cutoff,
     ).revision.generation_mwh == 3.0
 
 
@@ -171,7 +198,11 @@ def test_duplicate_completion_event_produces_one_eligible_revision(reverse):
 
     bound = bind_generation_revision_admission(**bundle)
     assert bound.rejection_reason is None
-    result = select_generation_revision([bound.revision], forecast_cutoff=LATER + timedelta(hours=1))
+    result = select_generation_revision(
+        [bound.revision],
+        approved_observations=APPROVED,
+        forecast_cutoff=LATER + timedelta(hours=1),
+    )
     assert result.revision.generation_mwh == 2.0
     assert result.revision.validated_and_admitted_at == LATER
     assert result.missing_validation_admission_time == ()
@@ -209,6 +240,6 @@ def test_selection_requires_verified_manifest(case, reason, expected):
     if reason is not None:
         assert checked.revision.validated_and_admitted_at is None
     selected = select_generation_revision(
-        [earlier.revision, checked.revision], forecast_cutoff=LATER + timedelta(hours=4),
+        [earlier.revision, checked.revision], approved_observations=APPROVED, forecast_cutoff=LATER + timedelta(hours=4),
     )
     assert selected.revision.generation_mwh == expected
