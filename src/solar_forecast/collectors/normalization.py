@@ -49,15 +49,18 @@ class KoenGenerationNormalizer:
         missing = self.required_columns - set(source.columns)
         if missing:
             raise ValueError(f"KOEN columns are missing: {sorted(missing)}")
-        hour_matches = {
-            column: self.hour_pattern.match(column)
+        # pandas appends .1, .2, etc. to repeated CSV headers. Count those
+        # as slot claims too, so a duplicate cannot disappear from validation.
+        hour_matches = [
+            (column, match)
             for column in source.columns
-            if self.hour_pattern.match(column)
-        }
-        hour_columns = list(hour_matches)
-        if len(hour_columns) != 24:
-            raise ValueError(f"Expected 24 KOEN hourly columns, found {len(hour_columns)}")
-        units = {match.group(2).lower() for match in hour_matches.values() if match is not None}
+            if (match := self.hour_pattern.fullmatch(re.sub(r"\.\d+$", "", column)))
+        ]
+        hour_columns = [column for column, _ in hour_matches]
+        slots = sorted(int(match.group(1)) for _, match in hour_matches)
+        if slots != list(range(1, 25)) or any(column != match.group(0) for column, match in hour_matches):
+            raise ValueError(f"Expected KOEN hourly slots 1 through 24 exactly once; found {hour_columns}")
+        units = {match.group(2).lower() for _, match in hour_matches}
         if len(units) != 1:
             raise ValueError(f"KOEN hourly columns use inconsistent units: {sorted(units)}")
         if source.duplicated(["발전구분", "호기", "일자"]).any():
