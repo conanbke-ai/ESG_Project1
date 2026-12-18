@@ -59,9 +59,14 @@ def test_koen_records_received_files_without_mutating_originals(tmp_path, monkey
 
 
 def test_cli_does_not_exit_successfully_for_partial_collection(monkeypatch, capsys):
+    from pathlib import Path
+
     from solar_forecast.cli import main
     from solar_forecast.collectors.contracts import CollectionResult
-    monkeypatch.setattr(CollectionService, "run", lambda self: [CollectionResult("koen", "partial")])
+    from solar_forecast.collectors.service import CollectionRun
+
+    run = CollectionRun([CollectionResult("koen", "partial")], Path.cwd() / "collection_manifest.json")
+    monkeypatch.setattr(CollectionService, "run_with_manifest", lambda self: run)
     with pytest.raises(SystemExit) as exc:
         main(["collect", "--sources", "koen", "--start-date", "2026-10-31"])
     assert exc.value.code == 1
