@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from datetime import date
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -100,10 +101,12 @@ def _run_collect(args: argparse.Namespace) -> None:
         api_max_calls=args.api_max_calls,
         download_date=date.fromisoformat(args.download_date) if args.download_date else date.today(),
     )
-    results = CollectionService(config).run()
-    for result in results:
+    run = CollectionService(config).run_with_manifest()
+    for result in run.results:
         print(f"{result.source}: {result.status} ({len(result.files)} files, {result.rows} rows) {result.message}")
-    if any(result.status in INCOMPLETE_COLLECTION_STATUSES for result in results):
+    if any(result.status in INCOMPLETE_COLLECTION_STATUSES for result in run.results):
+        if run.manifest_path is not None and any(result.status == "partial" for result in run.results):
+            print(run.manifest_path, file=sys.stderr)
         raise SystemExit(1)
 
 
