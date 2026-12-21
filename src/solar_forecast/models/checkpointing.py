@@ -67,10 +67,11 @@ def restore_rng_state(state: Mapping[str, Any] | None) -> None:
         return
     random.setstate(state["python"])
     np.random.set_state(state["numpy"])
-    torch.set_rng_state(state["torch_cpu"])
+    # Restore saved generator state with CPU byte tensors after device-mapped loads.
+    torch.set_rng_state(state["torch_cpu"].cpu())
     cuda_state = state.get("torch_cuda")
     if cuda_state is not None and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(cuda_state)
+        torch.cuda.set_rng_state_all([value.cpu() for value in cuda_state])
 
 
 class TrainingCheckpointStore:
