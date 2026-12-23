@@ -65,8 +65,14 @@ class PipelineVerificationService:
     model-comparison dashboard with short diagnostic runs.
     """
 
-    def __init__(self, config: VerificationConfig):
+    def __init__(
+        self,
+        config: VerificationConfig,
+        *,
+        write_report: Callable[[Path, dict[str, Any]], Path] | None = None,
+    ):
         self.config = config
+        self._write_report = write_json_atomic if write_report is None else write_report
         self.project_root = Path(config.project_root).resolve()
 
     def run(self) -> PipelineVerificationResult:
@@ -127,7 +133,7 @@ class PipelineVerificationService:
                 },
                 "steps": steps,
             }
-            write_json_atomic(report_path, payload)
+            self._write_report(report_path, payload)
 
         result = PipelineVerificationResult(status, report_path, run_dir, tuple(steps))
         if error is not None:
