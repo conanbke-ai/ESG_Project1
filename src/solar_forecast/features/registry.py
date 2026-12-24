@@ -11,7 +11,7 @@ import pandas as pd
 
 from solar_forecast.collectors.metadata import PlantMetadataCatalog
 from solar_forecast.collectors.identity import read_generation_partition
-from solar_forecast.collectors.normalization import read_csv_with_fallback
+from solar_forecast.infrastructure.csv_reader import read_csv_with_fallback
 
 
 PROVINCE_ALIASES = {
