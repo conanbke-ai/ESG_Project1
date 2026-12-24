@@ -73,8 +73,8 @@ class KoenGenerationNormalizer:
             value_name="generation_mwh",
         )
         base_date = pd.to_datetime(long["일자"].astype(str).str.strip(), errors="coerce").dt.normalize()
-        hour = long["source_hour"].str.extract(r"^(\d{1,2})", expand=False).astype(int) - 1
-        long["timestamp"] = base_date + pd.to_timedelta(hour, unit="h")
+        hour_index = long["source_hour"].str.extract(r"^(\d{1,2})", expand=False).astype(int) - 1
+        long["timestamp"] = base_date + pd.to_timedelta(hour_index, unit="h")
         long["plant"] = long["발전구분"].astype(str).str.strip()
         long["unit"] = long["호기"].astype(str).str.strip().str.replace(r"\.0$", "", regex=True)
         long["plant_id"] = "koen:" + long["plant"] + "#" + long["unit"]

@@ -1119,7 +1119,7 @@ class NationalInventoryService:
                 "National solar inventory contains a non-solar row: "
                 f"CSV row {record.row_number}, 발전원={energy_source or '<empty>'}"
             )
-        capacity = _decimal(values.get("설비용량", ""))
+        installed_capacity_mw = _decimal(values.get("설비용량", ""))
         duplicate = duplicates.is_duplicate(record.raw_values)
         region_raw = _clean(values.get("광역지역", ""))
         source_region = canonical_region(
@@ -1132,7 +1132,7 @@ class NationalInventoryService:
             aliases=self.region_reference.aliases,
         )
         reviewed_override = (
-            location_overrides.apply(record, capacity)
+            location_overrides.apply(record, installed_capacity_mw)
             if location_overrides is not None
             else None
         )
@@ -1163,12 +1163,12 @@ class NationalInventoryService:
         if unknown_region and region not in region_totals:
             region_totals[region] = _Aggregate()
 
-        total.add(capacity)
-        region_totals[region].add(capacity)
+        total.add(installed_capacity_mw)
+        region_totals[region].add(installed_capacity_mw)
         location = location_totals.setdefault(
             (region, subregion), _LocationAggregate()
         )
-        location.add(capacity)
+        location.add(installed_capacity_mw)
         if source_subregion:
             location.source_locations.add(source_subregion)
         if coordinate_candidate:
@@ -1185,10 +1185,10 @@ class NationalInventoryService:
         fullwidth_question = sum("\uff1f" in value for value in record.raw_values)
         return {
             "duplicate_records": int(duplicate),
-            "duplicate_capacity_mw": capacity if duplicate and capacity is not None else Decimal("0"),
-            "negative_capacity_records": int(capacity is not None and capacity < 0),
-            "zero_capacity_records": int(capacity is not None and capacity == 0),
-            "invalid_capacity_records": int(capacity is None),
+            "duplicate_capacity_mw": installed_capacity_mw if duplicate and installed_capacity_mw is not None else Decimal("0"),
+            "negative_capacity_records": int(installed_capacity_mw is not None and installed_capacity_mw < 0),
+            "zero_capacity_records": int(installed_capacity_mw is not None and installed_capacity_mw == 0),
+            "invalid_capacity_records": int(installed_capacity_mw is None),
             "malformed_records": int(record.malformed),
             "replacement_character_cells": replacement,
             "fullwidth_question_mark_cells": fullwidth_question,
@@ -1196,20 +1196,20 @@ class NationalInventoryService:
             "unknown_region_records": int(unknown_region),
             "source_region_conflict_records": int(raw_conflict),
             "source_region_conflict_capacity_mw": (
-                capacity if raw_conflict and capacity is not None else Decimal("0")
+                installed_capacity_mw if raw_conflict and installed_capacity_mw is not None else Decimal("0")
             ),
             "reviewed_location_override_records": int(
                 reviewed_override is not None
             ),
             "reviewed_location_override_capacity_mw": (
-                capacity
-                if reviewed_override is not None and capacity is not None
+                installed_capacity_mw
+                if reviewed_override is not None and installed_capacity_mw is not None
                 else Decimal("0")
             ),
             "unresolved_region_conflict_records": int(unresolved_conflict),
             "unresolved_region_conflict_capacity_mw": (
-                capacity
-                if unresolved_conflict and capacity is not None
+                installed_capacity_mw
+                if unresolved_conflict and installed_capacity_mw is not None
                 else Decimal("0")
             ),
         }

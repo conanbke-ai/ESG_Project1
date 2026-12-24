@@ -324,22 +324,22 @@ class KmaStationCatalog:
                 worst_distance
             )
             station = candidates.sort_values("distance_km", kind="stable").iloc[0]
-            distance = float(station["distance_km"])
-            if distance <= 50:
+            distance_km = float(station["distance_km"])
+            if distance_km <= 50:
                 return StationMatch(
                     int(station["station_id"]),
                     str(station["station_name"]),
-                    distance,
+                    distance_km,
                     "coordinate_nearest",
                     "high",
                     False,
                 )
             return StationMatch(
-                int(station["station_id"]) if distance <= 100 else None,
-                str(station["station_name"]) if distance <= 100 else None,
-                distance,
-                "coordinate_nearest_review" if distance <= 100 else "unresolved",
-                "review" if distance <= 100 else "none",
+                int(station["station_id"]) if distance_km <= 100 else None,
+                str(station["station_name"]) if distance_km <= 100 else None,
+                distance_km,
+                "coordinate_nearest_review" if distance_km <= 100 else "unresolved",
+                "review" if distance_km <= 100 else "none",
                 True,
                 "nearest ASOS station is farther than 50 km",
             )
@@ -542,8 +542,8 @@ class NationwidePlantRegistryBuilder:
                 energy_source=energy_source,
                 aggregate=True,
             )
-            capacity = record.capacity_mw if record and record.capacity_mw is not None else profile["capacity_mw"]
-            tilt = record.tilt_deg if record and record.tilt_deg is not None else profile["tilt_deg"]
+            installed_capacity_mw = record.capacity_mw if record and record.capacity_mw is not None else profile["capacity_mw"]
+            tilt_deg = record.tilt_deg if record and record.tilt_deg is not None else profile["tilt_deg"]
             address = record.address if record and record.address else profile["address"]
             latitude = profile["latitude"]
             longitude = profile["longitude"]
@@ -558,8 +558,8 @@ class NationwidePlantRegistryBuilder:
             enriched_profiles.append(
                 {
                     **profile,
-                    "capacity_mw": capacity,
-                    "tilt_deg": tilt,
+                    "capacity_mw": installed_capacity_mw,
+                    "tilt_deg": tilt_deg,
                     "address": address,
                     "latitude": latitude,
                     "longitude": longitude,
@@ -572,8 +572,8 @@ class NationwidePlantRegistryBuilder:
             company = str(profile["company"])
             plant = str(profile["plant"])
             energy_source = str(profile["energy_source"])
-            capacity = profile["capacity_mw"]
-            tilt = profile["tilt_deg"]
+            installed_capacity_mw = profile["capacity_mw"]
+            tilt_deg = profile["tilt_deg"]
             address = profile["address"]
             latitude = profile["latitude"]
             longitude = profile["longitude"]
@@ -605,8 +605,8 @@ class NationwidePlantRegistryBuilder:
                     "company": company,
                     "plant": plant,
                     "energy_source": energy_source,
-                    "capacity_mw": capacity,
-                    "tilt_deg": tilt,
+                    "capacity_mw": installed_capacity_mw,
+                    "tilt_deg": tilt_deg,
                     "address": address,
                     "admin_province": area.province,
                     "admin_city": area.city,

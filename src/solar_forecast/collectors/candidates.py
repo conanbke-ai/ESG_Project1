@@ -225,19 +225,19 @@ class KrcYeongamCandidateIntakeService:
         timestamps = frame["timestamp"].drop_duplicates().sort_values()
         start, end = timestamps.iloc[0], timestamps.iloc[-1]
         expected_hours = int((end - start) / pd.Timedelta(hours=1)) + 1
-        gaps = timestamps.diff().dropna().div(pd.Timedelta(hours=1)).sub(1)
-        maximum_gap = int(gaps.max()) if not gaps.empty else 0
-        coverage = len(timestamps) / expected_hours
+        gap_hours = timestamps.diff().dropna().div(pd.Timedelta(hours=1)).sub(1)
+        maximum_gap_hours = int(gap_hours.max()) if not gap_hours.empty else 0
+        hourly_coverage_ratio = len(timestamps) / expected_hours
         days = int((end.normalize() - start.normalize()) / pd.Timedelta(days=1)) + 1
         issues: list[str] = []
         if days < self.policy.minimum_days:
             issues.append(f"history_days<{self.policy.minimum_days}")
-        if coverage < self.policy.minimum_hourly_coverage:
+        if hourly_coverage_ratio < self.policy.minimum_hourly_coverage:
             issues.append(f"hourly_coverage<{self.policy.minimum_hourly_coverage}")
-        if maximum_gap > self.policy.maximum_gap_hours:
+        if maximum_gap_hours > self.policy.maximum_gap_hours:
             issues.append(f"maximum_gap_hours>{self.policy.maximum_gap_hours}")
-        capacity_coverage = float(frame["capacity_mw"].notna().mean())
-        if capacity_coverage < 1:
+        capacity_coverage_ratio = float(frame["capacity_mw"].notna().mean())
+        if capacity_coverage_ratio < 1:
             issues.append("capacity_missing")
         capacity_factor = frame["generation_mwh"].div(
             pd.to_numeric(frame["capacity_mw"], errors="coerce")
@@ -267,9 +267,9 @@ class KrcYeongamCandidateIntakeService:
             end=end.isoformat(),
             observed_hours=len(timestamps),
             expected_hours=expected_hours,
-            hourly_coverage=coverage,
-            maximum_gap_hours=maximum_gap,
-            capacity_coverage=capacity_coverage,
+            hourly_coverage=hourly_coverage_ratio,
+            maximum_gap_hours=maximum_gap_hours,
+            capacity_coverage=capacity_coverage_ratio,
             maximum_hourly_capacity_factor=maximum_capacity_factor,
             negative_generation=negative,
             split_rows=split_rows,

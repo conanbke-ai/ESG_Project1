@@ -119,8 +119,8 @@ class OptimizationSettings:
         if not isinstance(raw, Mapping):
             raise ValueError("optimizer configuration must be an object")
         feature_contract = str(values.get("feature_contract", "default"))
-        timeout_value = raw.get("timeout_seconds", 3600)
-        timeout_seconds = None if timeout_value is None else int(timeout_value)
+        configured_timeout_seconds = raw.get("timeout_seconds", 3600)
+        timeout_seconds = None if configured_timeout_seconds is None else int(configured_timeout_seconds)
         settings = cls(
             enabled=bool(raw.get("enabled", values.get("use_optuna", False))),
             study_name=str(
