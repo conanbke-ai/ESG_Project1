@@ -580,7 +580,7 @@
       }
     });
     return [...result.entries()]
-      .map(([plant_id, plant]) => ({ plant_id, plant }))
+      .map(([plantId, plant]) => ({ plant_id: plantId, plant }))
       .sort((a, b) => a.plant.localeCompare(b.plant, "ko"));
   }
 
@@ -737,7 +737,7 @@
       }
     });
     return [...result.entries()]
-      .map(([plant_id, plant]) => ({ plant_id, plant }))
+      .map(([plantId, plant]) => ({ plant_id: plantId, plant }))
       .sort((a, b) => a.plant.localeCompare(b.plant, "ko"));
   }
 

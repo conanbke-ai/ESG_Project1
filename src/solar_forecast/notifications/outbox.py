@@ -346,24 +346,24 @@ class NotificationOutbox:
             fallback = False
             if transient and channel_attempts < max_attempts_per_channel:
                 target = NotificationStatus.RETRY
-                delay = min(
+                retry_delay_seconds = min(
                     retry_max_seconds,
                     retry_base_seconds * (2 ** max(0, channel_attempts - 1)),
                 )
-                available = current + timedelta(seconds=delay)
+                available_at = current + timedelta(seconds=retry_delay_seconds)
                 next_index = index
                 next_channel_attempts = channel_attempts
                 action = "retry_scheduled"
             elif index + 1 < len(channels):
                 target = NotificationStatus.RETRY
-                available = current
+                available_at = current
                 next_index = index + 1
                 next_channel_attempts = 0
                 fallback = True
                 action = "fallback_scheduled"
             else:
                 target = NotificationStatus.DEAD_LETTER
-                available = current
+                available_at = current
                 next_index = index
                 next_channel_attempts = channel_attempts
                 action = "dead_lettered"
@@ -379,7 +379,7 @@ class NotificationOutbox:
                     target.value,
                     next_index,
                     next_channel_attempts,
-                    _iso(available),
+                    _iso(available_at),
                     safe_error,
                     current_iso,
                     notification_id,
@@ -406,7 +406,7 @@ class NotificationOutbox:
             status=target,
             channel=channels[next_index],
             fallback_used=fallback,
-            available_at=available if target == NotificationStatus.RETRY else None,
+            available_at=available_at if target == NotificationStatus.RETRY else None,
         )
 
     def resolve_in_doubt(

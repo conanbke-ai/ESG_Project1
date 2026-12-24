@@ -106,11 +106,11 @@ class GenerationQualityPolicy:
         result["quality_negative_generation"] = result["generation_mwh"].lt(0).fillna(False)
 
         if "capacity_mw" in result:
-            capacity = pd.to_numeric(result["capacity_mw"], errors="coerce")
+            installed_capacity_mw = pd.to_numeric(result["capacity_mw"], errors="coerce")
         else:
-            capacity = pd.Series(np.nan, index=result.index, dtype=float)
-        valid_capacity = capacity.gt(0)
-        result["capacity_factor"] = result["generation_mwh"].div(capacity).where(valid_capacity)
+            installed_capacity_mw = pd.Series(np.nan, index=result.index, dtype=float)
+        valid_capacity = installed_capacity_mw.gt(0)
+        result["capacity_factor"] = result["generation_mwh"].div(installed_capacity_mw).where(valid_capacity)
         result["quality_capacity_exceeded"] = (
             result["capacity_factor"].gt(self.config.capacity_tolerance).fillna(False)
         )

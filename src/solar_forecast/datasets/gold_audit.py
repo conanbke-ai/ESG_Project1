@@ -77,12 +77,12 @@ def _scan_file(path, representation, db, features, batch_rows):
             key_time = stamp.isoformat()
             start = min(start, key_time) if start else key_time
             end = max(end, key_time) if end else key_time
-            flag = row[idx["quality_train_eligible"]].strip().lower()
-            if flag not in {"true", "1", "yes", "false", "0", "no"}:
+            eligibility_token = row[idx["quality_train_eligible"]].strip().lower()
+            if eligibility_token not in {"true", "1", "yes", "false", "0", "no"}:
                 raise ValueError(f"Invalid quality eligibility flag at {path}:{line}")
             source = row[idx["energy_source"]]
             energy[source] += 1
-            if flag in {"true", "1", "yes"}:
+            if eligibility_token in {"true", "1", "yes"}:
                 eligible[source] += 1
                 try:
                     target = float(row[target_index])
@@ -96,7 +96,7 @@ def _scan_file(path, representation, db, features, batch_rows):
             row[idx["timestamp"]] = key_time  # Pandas may serialize a midnight-only partition as dates.
             digest = sha256(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode()).digest()
             batch.append((representation, row[idx["plant_id"]], key_time, digest, source,
-                          int(flag in {"true", "1", "yes"})))
+                          int(eligibility_token in {"true", "1", "yes"})))
             rows += 1
             if representation == "dataset":
                 for name, index in numeric_indices:
@@ -201,11 +201,11 @@ def audit_gold_dataset(manifest_path: Path, *, project_root: Path, batch_rows: i
             population = {}
             for energy, plant, eligible in db.execute(
                     "SELECT energy, plant, MAX(eligible) FROM cells WHERE representation='dataset' GROUP BY energy, plant"):
-                info = population.setdefault(energy, {"retained_plants": 0, "training_eligible_plants": 0, "fully_excluded_plants": []})
-                info["retained_plants"] += 1
-                info["training_eligible_plants"] += eligible
+                source_population = population.setdefault(energy, {"retained_plants": 0, "training_eligible_plants": 0, "fully_excluded_plants": []})
+                source_population["retained_plants"] += 1
+                source_population["training_eligible_plants"] += eligible
                 if not eligible:
-                    info["fully_excluded_plants"].append(plant)
+                    source_population["fully_excluded_plants"].append(plant)
         finally:
             db.close()
     if any(comparisons.values()):

@@ -296,13 +296,13 @@ class ModelAnalyticsService:
                         "CREATE INDEX predictions_key ON "
                         "predictions(timestamp, plant_id)"
                     )
-                    capacity = self._capacity_lookup()
+                    installed_capacity_mw_by_plant_id = self._load_installed_capacity_mw_by_plant_id()
                     thresholds = {
                         model_id: self._calibration_threshold(
                             connection,
                             path,
                             model_id,
-                            capacity,
+                            installed_capacity_mw_by_plant_id,
                         )
                         for model_id, path in calibration_paths.items()
                         if path is not None
@@ -311,7 +311,7 @@ class ModelAnalyticsService:
                         connection,
                         xgboost,
                         thresholds,
-                        capacity,
+                        installed_capacity_mw_by_plant_id,
                     )
                 finally:
                     connection.close()
@@ -442,7 +442,7 @@ class ModelAnalyticsService:
         connection: sqlite3.Connection,
         path: Path,
         model_id: str,
-        capacity: dict[str, float],
+        installed_capacity_mw_by_plant_id: dict[str, float],
         contamination: float = CALIBRATION_CONTAMINATION,
     ) -> _CalibrationPolicy:
         connection.execute(
@@ -492,7 +492,7 @@ class ModelAnalyticsService:
                     identifier = str(plant_id)
                     absolute = float(residual)
                     yield model_id, identifier, "absolute", absolute
-                    capacity_mw = capacity.get(identifier)
+                    capacity_mw = installed_capacity_mw_by_plant_id.get(identifier)
                     if capacity_mw is not None and capacity_mw > 0:
                         yield (
                             model_id,
@@ -608,7 +608,7 @@ class ModelAnalyticsService:
         connection: sqlite3.Connection,
         reference_run: _ModelRun,
         thresholds: dict[str, _CalibrationPolicy],
-        capacity: dict[str, float],
+        installed_capacity_mw_by_plant_id: dict[str, float],
     ) -> dict[str, Any] | None:
         national = {
             model: _MetricAccumulator()
@@ -656,7 +656,7 @@ class ModelAnalyticsService:
                     "xgboost": float(xgb_pred),
                     "cnn_bilstm": float(cnn_pred),
                 }
-                capacity_mw = capacity.get(plant_id)
+                capacity_mw = installed_capacity_mw_by_plant_id.get(plant_id)
                 for model_id, predicted in predictions.items():
                     national[model_id].add(actual, predicted, capacity_mw)
                     regional.setdefault(
@@ -876,7 +876,7 @@ class ModelAnalyticsService:
             "by_plant": [],
         }
 
-    def _capacity_lookup(self) -> dict[str, float]:
+    def _load_installed_capacity_mw_by_plant_id(self) -> dict[str, float]:
         path = self.project_root / "file/standardized/plant_registry.csv"
         if not path.exists():
             return {}
